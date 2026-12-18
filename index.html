@@ -375,7 +375,9 @@ function vStart(){
     <div class="btns" style="margin-top:10px"><button class="btn p" id="doRef">Preise jetzt aktualisieren</button></div></section>
   <section class="box"><h2 style="display:flex;justify-content:space-between;align-items:baseline">Deine wertvollsten Karten<button class="btn" data-go="coll" style="min-height:36px;padding:6px 12px;font-size:13px;font-family:Rubik,sans-serif">Alle</button></h2>${top.length?`<div class="cards">${top.map(e=>`<button class="ci" data-open="${esc(e.l)}|${esc(e.id)}">${eImg(e)}${qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}<div class="pr">${unit(e)?eur(unit(e)):'–'}</div><div class="n">${esc(showName(e))}</div></button>`).join('')}</div>`:emptyHint()}</section>
   <section class="box"><h2>Backup</h2><p class="small mute">Deine Sammlung liegt nur auf diesem Gerät. Exportiere ab und zu ein Backup (z. B. in iCloud Drive) – damit ziehst du auch auf ein neues Handy um.</p>
-    <div class="btns"><button class="btn" id="exp">Backup exportieren</button><label class="btn" style="display:inline-flex;align-items:center">Backup importieren<input type="file" id="imp" accept="application/json,.json" hidden></label></div></section>
+    <div class="btns"><button class="btn" id="exp">Backup exportieren</button><label class="btn" style="display:inline-flex;align-items:center">Backup importieren<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
+    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>Neu anfangen</b><p class="small mute" style="margin:4px 0 10px">Löscht Sammlung, Wunschliste und Wertverlauf auf diesem Gerät. Exportiere vorher ein Backup, falls du die Daten noch brauchst.</p>
+    <button class="btn r" id="wipe">Alles löschen</button></div></section>
   ${inst?`<section class="box"><h2>Als App aufs iPhone</h2><p class="small">In Safari unten auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>. Danach startet Vitez Vault im Vollbild wie eine normale App.</p></section>`:''}`;
 }
 
@@ -713,6 +715,8 @@ document.addEventListener('click',e=>{
   if(t.id==='more'){SR.page++;fillSearch();scrollTo(0,0);return}
   if(t.id==='prevp'){SR.page=Math.max(1,SR.page-1);fillSearch();return}
   if(t.id==='doRef'||t.id==='doRef2'){refresh(true);return}
+  if(t.id==='wipe'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Wirklich alles löschen? Nochmal tippen';setTimeout(()=>{if(t.isConnected){t.dataset.ok='';t.textContent='Alles löschen'}},5000);return}
+    S.coll={};S.wish={};S.vh=[];S.last='';try{localStorage.removeItem('kw_gc')}catch(_){}save();toast('Alles gelöscht – du kannst jetzt neu anfangen');render();return}
   if(t.id==='exp'){const data=JSON.stringify({app:'kartenwerk',v:2,date:today(),coll:S.coll,wish:S.wish,vh:S.vh});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=`vitez-vault-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('Backup erstellt');return}
 });
 document.addEventListener('submit',e=>{e.preventDefault();
