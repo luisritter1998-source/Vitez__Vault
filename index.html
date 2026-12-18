@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Vitez Vault</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vitez Vault">
+<meta name="theme-color" content="#09090b">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#09090b;--bg2:#141418;--bg3:#1e1f25;--ink:#f7f4ea;--mute:#9d9a90;--y:#f5c33b;--y2:#ffdf80;--r:#e5383b;--g:#3fd07f;--line:#2a2b32;--hd:'Exo 2',Rubik,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,-apple-system,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--y)}
+h1,h2,h3{margin:0;line-height:1.1;font-family:var(--hd);font-weight:800}
+.mute{color:var(--mute)}.small{font-size:13px}.up{color:var(--g)}.down{color:var(--r)}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:#09090bee;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.brand{flex:1;display:flex;align-items:center;gap:10px}
+.brand svg{width:34px;height:34px;flex:none}
+.brand h1{font-size:21px;letter-spacing:.01em;font-style:italic}
+.brand h1 b{color:var(--y);font-weight:800}
+.brand small{display:block;font-size:11px;color:var(--mute);font-family:Rubik,sans-serif;font-style:normal;font-weight:500;margin-top:2px}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;padding:8px 11px;border-radius:9px;font-weight:600;font-size:14px;min-height:36px;color:var(--mute)}
+.seg button.on{background:var(--y);color:#111}
+main{max-width:1100px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0c0c0ff2;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--mute);padding:6px 0;min-height:50px;position:relative}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--y)}
+nav button.on::before{content:"";position:absolute;top:-7px;width:26px;height:3px;border-radius:3px;background:var(--y)}
+</style>
+<header>
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#f5c33b" stroke-width="3"/><circle cx="20" cy="20" r="11" fill="none" stroke="#f5c33b" stroke-width="2.4"/><rect x="15" y="12" width="10" height="16" rx="2" fill="#e5383b"/><rect x="16.6" y="13.6" width="6.8" height="6" rx="1" fill="#f5c33b"/></svg>
+    <h1>VITEZ <b>VAULT</b></h1></div>
+  <div class="seg" id="lang" aria-label="Kartensprache"><button data-l="de">DE</button><button data-l="en">EN</button><button data-l="ja">JA</button></div>
+</header>
+
+<style>
+.hero{background:#111114;border:1px solid #3a3220;border-radius:24px;padding:22px;margin-bottom:14px;position:relative;overflow:hidden}
+.hero .rings{position:absolute;right:-120px;top:-80px;width:300px;height:300px;opacity:.6;pointer-events:none}
+.hero>*:not(.rings){position:relative}
+.hero .lbl{font-size:14px;color:var(--mute)}
+.hero .big{font-family:var(--hd);font-size:clamp(40px,11vw,58px);font-weight:800;line-height:1.02;margin:6px 0 10px;color:var(--y)}
+.hero .row{display:flex;flex-wrap:wrap;gap:8px}
+.hero .ch{height:150px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#ffffff12;border:1px solid #ffffff1a;border-radius:99px;padding:5px 11px;font-weight:600;font-size:14px}
+.chip.up{color:var(--g)}.chip.down{color:#ff6b6e}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.quick button{border:1px solid var(--line);background:var(--bg2);border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;min-height:84px}
+.quick svg{width:28px;height:28px;color:var(--y)}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.box h2{font-size:19px;margin-bottom:12px}
+.box h2 .mute{font-family:Rubik,sans-serif;font-weight:500;font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--bg3);border-radius:14px;padding:12px}
+.stat b{display:block;font-family:var(--hd);font-size:24px;font-weight:800;margin:2px 0}
+.btn{border:1px solid var(--line);border-radius:12px;padding:11px 16px;font-weight:600;background:var(--bg3);min-height:44px}
+.btn.p{background:var(--y);color:#111;border-color:var(--y)}
+.btn.r{background:var(--r);color:#fff;border-color:var(--r)}
+.btn:disabled{opacity:.5}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.ch{width:100%;height:170px;display:block}
+.bar{height:8px;background:var(--bg3);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--y),var(--y2));border-radius:9px;transition:width .3s}
+input[type=text],input[type=number],input[type=search],select{background:var(--bg3);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,label:focus-within{outline:3px solid var(--y);outline-offset:2px}
+.rows{display:flex;flex-direction:column;gap:8px}
+.rowi{display:flex;align-items:center;gap:12px;background:var(--bg3);border-radius:14px;padding:8px;border:1px solid transparent;text-align:left;width:100%}
+.rowi.hit{border-color:var(--g);background:#14261c}
+.rowi img,.rowi .ph{width:44px;height:61px;border-radius:5px;object-fit:cover;flex:none;background:#000}
+.rowi .t{flex:1}
+.rowi .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rowi .v{text-align:right;font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:#ffffff1c;color:var(--ink);margin:2px 4px 0 0}
+.tag.y{background:var(--y);color:#111}.tag.r{background:var(--r);color:#fff}.tag.g{background:var(--g);color:#06210f}
+.alarm{display:flex;gap:12px;align-items:center;background:#14261c;border:1px solid var(--g);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.alarm svg{width:28px;height:28px;color:var(--g);flex:none}
+</style>
+<main id="app"></main>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.ci{border:0;padding:0;background:none;position:relative;text-align:left}
+.ci img,.ci .ph{width:100%;aspect-ratio:245/337;border-radius:7px;display:block;background:var(--bg3);object-fit:cover}
+.ph{display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--mute);padding:6px}
+.ci .pr{font-weight:700;font-size:15px;margin-top:6px;color:var(--y)}
+.ci .pr+.n{margin-top:0}
+.ci .n{font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--mute)}
+.ci .own{position:absolute;top:6px;right:6px;background:var(--y);color:#111;font-weight:800;font-size:12px;border-radius:99px;min-width:24px;height:24px;display:flex;align-items:center;justify-content:center;padding:0 6px;box-shadow:0 2px 6px #000a}
+.ci .wsh{position:absolute;top:6px;left:6px;background:var(--r);color:#fff;border-radius:99px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.set{border:1px solid var(--line);background:var(--bg2);border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-height:124px}
+.set img{max-width:100%;height:50px;object-fit:contain}
+.set b{font-size:14px;font-weight:600}
+.set .pr{width:100%}
+.sbar{display:flex;gap:8px;margin-bottom:14px}.sbar input{flex:1}
+.crumb{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.crumb img{height:44px;max-width:160px;object-fit:contain}
+.more{display:block;margin:16px auto 0}
+.hd{font-size:22px;margin-bottom:10px}
+.series{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+.serie{border:1px solid var(--line);background:var(--bg2);border-radius:16px;padding:0;overflow:hidden;text-align:left;display:flex;flex-direction:column}
+.serie .lg{height:96px;display:flex;align-items:center;justify-content:center;background:#1a1a1f;padding:12px}
+.serie .lg img{max-width:100%;max-height:72px;object-fit:contain}
+.serie .lg b{font-family:var(--hd);font-size:20px;color:var(--y)}
+.serie .si{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px}
+.serie .si b{display:block;font-size:16px}
+.ar{font-size:24px;color:var(--mute)}
+.shead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;align-items:center;margin-bottom:16px}
+.slogo img{height:84px;max-width:170px;object-fit:contain}
+.stitle h2{font-size:clamp(26px,6vw,36px)}
+.sstats{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.sstats div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.sstats span{display:block;font-size:12px;color:var(--mute)}
+.sstats b{display:block;font-size:18px;margin-top:2px}
+.sstats em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.pg{color:var(--g)}
+.stool{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips span{margin-right:4px}
+.chips button{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:8px 13px;font-weight:600;min-height:40px;font-size:14px}
+.chips button.on{background:var(--y);color:#111;border-color:var(--y)}
+.vleg{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:13px}
+.vleg i{display:inline-block;width:14px;height:14px;border:2px solid;border-radius:4px;margin-right:5px;vertical-align:-2px}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 14px}
+@media(max-width:420px){.setgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}}
+.sc .ci{display:block;width:100%}
+.sc .ci img,.sc .ci .ph{border-radius:9px;width:100%}
+.sc.has .ci img{box-shadow:0 0 0 2px var(--y)}
+.sr{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:8px}
+.sr b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr .pg{font-weight:700;font-size:15px;white-space:nowrap}
+.sr2{display:flex;justify-content:space-between;font-size:13px;margin-top:2px}
+.rd{color:var(--mute);font-size:11px;letter-spacing:1px}
+.vsq{display:flex;gap:8px;margin-top:8px}
+.sq{width:36px;height:36px;border-radius:9px;border:2.5px solid var(--c);background:transparent;color:#111;font-weight:800;font-size:16px;padding:0}
+.sq.on{background:var(--c)}
+.tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--bg2);border-radius:99px;padding:9px 16px;font-weight:600;min-height:42px;color:var(--mute)}
+.tabs button.on{background:var(--ink);color:#111;border-color:var(--ink)}
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.dx{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:8px 2px;font-size:12px;text-align:center;color:var(--mute);min-height:52px;overflow:hidden}
+.dx b{display:block;font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.dx.on{background:#2a230f;border-color:var(--y);color:var(--y)}
+.dx.on b{color:var(--ink)}
+.gen{font-family:var(--hd);font-weight:800;font-size:16px;margin:16px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.cal{display:flex;flex-direction:column;gap:8px}
+.cal .it{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;width:100%}
+.cal .it.soon{border-color:var(--y);background:#1d190c}
+.cal .d{font-family:var(--hd);font-weight:800;font-size:15px;line-height:1.1;color:var(--y)}
+.cal img{height:34px;max-width:96px;object-fit:contain}
+</style>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:50;background:#000000cc;display:none;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);border-top:1px solid #3a3220;width:100%;max-width:900px;max-height:94vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));position:relative}
+.x{position:sticky;top:0;margin-left:auto;display:flex;width:44px;height:44px;border-radius:99px;border:1px solid var(--line);background:var(--bg3);align-items:center;justify-content:center;font-size:22px;z-index:2}
+.det{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;margin-top:-30px}
+@media(max-width:640px){.det{grid-template-columns:1fr;margin-top:0}.det .pic{max-width:290px;margin:0 auto}}
+.det .pic img{width:100%;border-radius:14px;box-shadow:0 10px 40px #f5c33b22,0 10px 30px #000c}
+.det h2{font-size:30px;margin-bottom:6px}
+.prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.prices div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.prices span{font-size:12px;color:var(--mute);display:block}
+.prices b{font-size:18px}
+.prices .main{grid-column:span 3;background:var(--y);border-color:var(--y);color:#111}
+.prices .main span{color:#4a3c10}
+.prices .main b{font-family:var(--hd);font-size:34px;font-weight:800}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.form label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.vq{display:flex;flex-direction:column;gap:8px}
+.vqi{display:flex;align-items:center;gap:10px;background:var(--bg3);border-radius:12px;padding:6px 6px 6px 12px}
+.vd{width:14px;height:14px;border-radius:4px;flex:none}
+.vn{flex:1;color:var(--ink);font-size:15px}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg3);font-size:22px}
+.qty b{min-width:30px;text-align:center;font-size:20px;color:var(--ink)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{background:var(--bg3);border:1px solid var(--line);border-radius:10px;padding:9px 12px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500}
+.links a b{color:var(--y)}
+h3.sub{font-size:16px;margin:16px 0 6px}
+</style>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheetIn"></div></div>
+
+<style>
+.pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding-bottom:8px}
+.page{flex:0 0 min(100%,560px);scroll-snap-align:center;background:#111114;border-radius:18px;padding:12px;border:2px solid #2f2a1c}
+.page h3{font-size:13px;color:var(--mute);font-family:Rubik,sans-serif;font-weight:500;margin-bottom:8px;display:flex;justify-content:space-between}
+.slots{display:grid;gap:8px}
+.slot{aspect-ratio:245/337;border-radius:7px;background:#060607;border:1px dashed #33333c;position:relative;overflow:hidden;padding:0;display:block}
+.slot img{width:100%;height:100%;object-fit:cover;display:block}
+.slot.miss img{filter:grayscale(1) brightness(.4)}
+.slot .no{position:absolute;inset:auto 0 0 0;font-size:10px;text-align:center;background:#000a;padding:2px}
+.slot .q{position:absolute;top:4px;right:4px;background:var(--y);color:#111;font-size:11px;font-weight:800;border-radius:99px;padding:0 6px}
+.slot .stripe{position:absolute;left:0;right:0;top:0;height:5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.legend span{font-size:12px;padding:3px 9px;border-radius:99px;color:#fff;font-weight:600}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.ctrl label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+.pnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.scan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media(max-width:700px){.scan{grid-template-columns:1fr}}
+.shoot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:2px dashed var(--y);border-radius:22px;padding:26px;text-align:center;background:#f5c33b0d;min-height:210px;cursor:pointer}
+.shoot svg{width:58px;height:58px;color:var(--y)}
+.shoot b{font-family:var(--hd);font-size:22px}
+#prev{max-width:100%;max-height:340px;border-radius:12px;display:block;margin:12px auto 0}
+.tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 14px}
+.pct{font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--y);color:#111;padding:10px 18px;border-radius:99px;font-weight:600;z-index:60;box-shadow:0 6px 20px #000a;display:none;max-width:90vw;text-align:center}
+</style>
+<div class="toast" id="toast" role="status"></div>
+
+<nav id="nav">
+  <button data-v="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-8 9 8M5 10v10h14V10"/></svg>Start</button>
+  <button data-v="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suche</button>
+  <button data-v="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><rect x="8" y="7" width="8" height="10" rx="1"/></svg>Scan</button>
+  <button data-v="coll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 012 2v13"/></svg>Sammlung</button>
+  <button data-v="binder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M4 9h16M4 15h16"/></svg>Binder</button>
+  <button data-v="trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Trends</button>
+</nav>
+
+<script>
+{
+/* ================= Grundlagen ================= */
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=encodeURIComponent;
+const eur=v=>v==null||isNaN(v)?'–':(+v).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+const pctf=v=>(v>0?'+':'')+v.toLocaleString('de-DE',{maximumFractionDigits:1})+' %';
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dfmt=s=>{if(!s)return '';const p=String(s).slice(0,10).split('-');return p[2]+'.'+p[1]+'.'};
+const dlong=s=>{if(!s)return '';const p=String(s).slice(0,10).split('-');return p[2]+'.'+p[1]+'.'+p[0]};
+const LS={get(k,d){try{const v=localStorage.getItem('kw_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('kw_'+k,JSON.stringify(v))}catch(e){toast('Speicher voll – bitte Backup exportieren')}}};
+const S={lang:LS.get('lang','de'),coll:LS.get('coll',{}),wish:LS.get('wish',{}),vh:LS.get('vh',[]),last:LS.get('last',''),view:'start',binder:LS.get('binder',{src:'coll',sort:'rainbow',grid:'3',set:''}),cview:'coll',csort:'val',cq:''};
+Object.values(S.coll).forEach(e=>{ownOf(e);e.qty=Object.values(e.own).reduce((s,n)=>s+(+n||0),0)});
+const save=()=>{LS.set('coll',S.coll);LS.set('wish',S.wish);LS.set('vh',S.vh);LS.set('last',S.last);LS.set('lang',S.lang);LS.set('binder',S.binder)};
+try{navigator.storage?.persist?.()}catch(e){}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+const ICON={bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></svg>'};
+
+/* ================= Daten: TCGdex live + japanische Preise ================= */
+const mem=new Map();
+function get(l,p){const u=`https://api.tcgdex.net/v2/${l}/${p}`;if(mem.has(u))return mem.get(u);const pr=fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});mem.set(u,pr);pr.catch(()=>mem.delete(u));return pr}
+let jpP=null;
+function jpPrices(){if(!jpP)jpP=fetch('data/jp-prices.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);return jpP}
+async function card(l,id,fresh){
+  if(fresh)mem.delete(`https://api.tcgdex.net/v2/${l}/cards/${enc(id)}`);
+  const c=await get(l,'cards/'+enc(id));
+  if(l==='ja'&&!c.pricing?.cardmarket){const j=await jpPrices();const v=j?.cards?.[c.id];if(v){const o={updated:j.updated,unit:'EUR',jp:1};j.fields.forEach((f,i)=>{if(v[i]!=null)o[f]=v[i]});c.pricing={...(c.pricing||{}),cardmarket:o}}}
+  return c}
+const img=(base,q='low')=>base?`${base}/${q}.webp`:'';
+const logo=b=>b?b+'.webp':'';
+async function pool(items,n,fn){let i=0;const run=async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}};await Promise.all(Array.from({length:Math.min(n,items.length)},run))}
+async function setsMap(l){const a=await get(l,'sets');return Object.fromEntries(a.map(s=>[s.id,s]))}
+const setIdOf=id=>id.slice(0,id.lastIndexOf('-'));
+const imgTag=(base,name,q)=>base?`<img loading="lazy" src="${esc(img(base,q))}" alt="${esc(name)}" onerror="this.outerHTML='<div class=ph>'+this.alt.replace(/[<>&]/g,'')+'</div>'">`:`<div class="ph">${esc(name)}</div>`;
+
+/* ================= Typen & Farben ================= */
+const TY={Grass:'grass',Pflanze:'grass','草':'grass',Fire:'fire',Feuer:'fire','炎':'fire',Water:'water',Wasser:'water','水':'water',Lightning:'light',Elektro:'light','雷':'light',Psychic:'psy',Psycho:'psy','超':'psy',Fighting:'fight',Kampf:'fight','闘':'fight',Darkness:'dark',Finsternis:'dark','悪':'dark',Metal:'metal',Metall:'metal','鋼':'metal',Dragon:'dragon',Drache:'dragon','竜':'dragon',Fairy:'fairy',Fee:'fairy','フェアリー':'fairy',Colorless:'col',Farblos:'col','無色':'col'};
+const TC={fire:['#e8432e','Feuer'],fight:['#c2703d','Kampf'],light:['#e7b800','Elektro'],grass:['#3fa34d','Pflanze'],water:['#2e86de','Wasser'],dragon:['#a8892a','Drache'],psy:['#9b4fc4','Psycho'],fairy:['#e86fae','Fee'],dark:['#3b3f52','Finsternis'],metal:['#7d8c99','Metall'],col:['#9e9786','Farblos'],tr:['#5f6f86','Trainer'],en:['#454d5e','Energie']};
+const RAINBOW=Object.keys(TC);
+function tkey(c){const t=(c.types||[])[0];if(t&&TY[t])return TY[t];const cat=String(c.cat||c.category||'').toLowerCase();if(/trainer|トレーナ/.test(cat))return 'tr';if(/energ|エネル/.test(cat))return 'en';return 'col'}
+
+/* ================= Preise & Werte ================= */
+const VAR={normal:'Normal',reverse:'Reverse Holo',holo:'Holo',firstEdition:'1. Edition',wPromo:'Promo'};
+const VC={normal:'#d9d4c3',reverse:'#3aa0ff',holo:'#a463ff',firstEdition:'#f5c33b',wPromo:'#e5383b'};
+function vprice(e,v){const p=e.cm;if(!p)return 0;const h=v==='reverse'||(v==='holo'&&p.trend==null);return (h?(p['trend-holo']??p['avg-holo']):null)??p.trend??p.avg??0}
+function ownOf(e){if(!e.own||typeof e.own!=='object')e.own={[e.variant||'normal']:e.qty||1};return e.own}
+const qtyOf=e=>e.own||S.coll[e.k]===e?Object.values(ownOf(e)).reduce((s,n)=>s+(+n||0),0):(e.qty||1);
+const mainVar=e=>{const o=ownOf(e);return Object.keys(o).find(k=>o[k]>0)||e.variant||'normal'};
+const mkt=e=>vprice(e,e.own?mainVar(e):(e.variant||'normal'));
+const unit=e=>e.grade&&+e.grade.val>0?+e.grade.val:mkt(e);
+const valC=e=>e.grade&&+e.grade.val>0?+e.grade.val*qtyOf(e):Object.entries(ownOf(e)).reduce((s,[v,n])=>s+vprice(e,v)*(+n||0),0);
+const total=o=>o===S.coll?Object.values(o).reduce((s,e)=>s+valC(e),0):Object.values(o).reduce((s,e)=>s+mkt(e),0);
+const RAR=r=>{r=String(r||'').toLowerCase();return /hyper|secret|gold|geheim/.test(r)?9:/special illustration|besondere illustration|sar/.test(r)?8:/illustration/.test(r)?7:/ultra/.test(r)?6:/double|doppel/.test(r)?5:/ace|shiny|schillernd|radiant|strahlend/.test(r)?5:/holo/.test(r)?4:/uncommon|nicht so/.test(r)?2:/rare|selten/.test(r)?3:/common|häufig/.test(r)?1:0};
+const alarmHit=e=>+e.alarm>0&&mkt(e)>0&&mkt(e)<=+e.alarm;
+function snap(c,l){return {k:l+':'+c.id,l,id:c.id,name:c.name,no:c.localId,set:c.set?.name||'',setId:c.set?.id||setIdOf(c.id),tot:c.set?.cardCount?.official||'',img:c.image||'',types:c.types||[],cat:c.category||'',dex:(c.dexId||[])[0]??9999,dexs:c.dexId||[],rar:c.rarity||'',cm:c.pricing?.cardmarket||null}}
+function rec(){const t=today(),v=+total(S.coll).toFixed(2),n=Object.values(S.coll).reduce((s,e)=>s+qtyOf(e),0);S.vh=S.vh.filter(x=>x[0]!==t);S.vh.push([t,v,n]);S.vh.sort((a,b)=>a[0]<b[0]?-1:1);if(S.vh.length>730)S.vh.shift()}
+function pushH(e){const p=mkt(e);if(!p)return;const t=today();e.h=(e.h||[]).filter(x=>x[0]!==t);e.h.push([t,+p.toFixed(2)]);if(e.h.length>400)e.h.shift()}
+let busy=false;
+async function refresh(force){
+  if(busy)return;if(!force&&S.last===today())return;
+  const all=[...Object.values(S.coll),...Object.values(S.wish)];
+  busy=true;let done=0;jpP=null;
+  const st=()=>{const el=$('#rst');if(el)el.innerHTML=`Aktualisiere Preise… ${done}/${all.length}<div class="bar" style="margin-top:6px"><i style="width:${all.length?done/all.length*100:100}%"></i></div>`};st();
+  await pool(all,4,async e=>{try{const c=await card(e.l,e.id,true);const keep={qty:e.qty,own:e.own,variant:e.variant,cond:e.cond,buy:e.buy,grade:e.grade,added:e.added,h:e.h,alarm:e.alarm,note:e.note};Object.assign(e,snap(c,e.l),keep);pushH(e)}catch(_){}done++;st()});
+  S.last=today();rec();save();busy=false;
+  const hits=Object.values(S.wish).filter(alarmHit).length;
+  toast(hits?`Preisalarm: ${hits} ${hits===1?'Karte ist':'Karten sind'} unter deinem Wunschpreis`:'Preise aktualisiert');render();
+}
+
+/* ================= Diagramm ================= */
+function chart(pts,color,lbl){return `<svg class="ch" role="img" aria-label="${esc(lbl||'Preisverlauf')}" data-c="${color||'#f5c33b'}" data-p="${esc(JSON.stringify(pts))}"></svg>`}
+function drawCharts(){document.querySelectorAll('svg.ch').forEach(svg=>{
+  let pts;try{pts=JSON.parse(svg.dataset.p)}catch(e){return}
+  const W=svg.clientWidth||320,H=svg.clientHeight||170,L=54,R=14,T=14,B=26,c=svg.dataset.c;
+  if(!pts.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" fill="#9d9a90" font-size="13" text-anchor="middle">Noch keine Daten</text>`;return}
+  const vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);if(hi===lo){hi+=hi*.1||1;lo-=lo*.1||1}const pad=(hi-lo)*.12;lo=Math.max(0,lo-pad);hi+=pad;
+  const x=i=>pts.length===1?(L+W-R)/2:L+i*(W-L-R)/(pts.length-1),y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  let g='';for(let k=0;k<=3;k++){const v=lo+(hi-lo)*k/3,yy=y(v);g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#2a2b32"/><text x="${L-6}" y="${yy+4}" fill="#9d9a90" font-size="11" text-anchor="end">${v.toLocaleString('de-DE',{maximumFractionDigits:v<10?2:0})} €</text>`}
+  const step=Math.max(1,Math.ceil(pts.length/5));pts.forEach((p,i)=>{if(i%step===0||i===pts.length-1)g+=`<text x="${x(i)}" y="${H-6}" fill="#9d9a90" font-size="11" text-anchor="${pts.length===1?'middle':i===0?'start':i===pts.length-1?'end':'middle'}">${esc(p[0])}</text>`});
+  const d=pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p[1]).toFixed(1)).join(' ');
+  const id='g'+Math.random().toString(36).slice(2,7);
+  svg.innerHTML=`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>`+g+`<path d="${d} L${x(pts.length-1)} ${H-B} L${x(0)} ${H-B} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>`+pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p[1])}" r="${pts.length>30?0:3.5}" fill="${c}"><title>${esc(p[0])}: ${eur(p[1])}</title></circle>`).join('');
+})}
+const ro=new ResizeObserver(()=>drawCharts());ro.observe(app);
+
+/* ================= Bausteine ================= */
+function tile(l,c){const k=l+':'+c.id,o=S.coll[k],w=S.wish[k];return `<button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(c.image,c.name)}${o?`<span class="own">${qtyOf(o)}×</span>`:''}${w?'<span class="wsh">♥</span>':''}<div class="n">${esc(c.localId?('#'+c.localId+' '):'')}${esc(c.name)}</div></button>`}
+function rowItem(e){
+  const p=unit(e),h=e.h||[];let d='';if(h.length>1&&!(e.grade&&+e.grade.val)){const a=h[h.length-2][1],b=h[h.length-1][1];if(a)d=`<span class="small ${b>=a?'up':'down'}">${pctf((b-a)/a*100)}</span>`}
+  const hit=alarmHit(e);
+  return `<button class="rowi ${hit?'hit':''}" data-open="${esc(e.l)}|${esc(e.id)}">${e.img?`<img loading="lazy" src="${esc(img(e.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(e.name)}</b><span class="small mute">${esc(e.set)} · #${esc(e.no)}${e.tot?'/'+esc(e.tot):''} · ${esc(e.l.toUpperCase())}</span><div>${e.grade&&e.grade.co?`<span class="tag y">${esc(e.grade.co)} ${esc(e.grade.g)}</span>`:''}${S.coll[e.k]===e?Object.entries(ownOf(e)).filter(x=>x[1]>0&&x[0]!=='normal').map(x=>`<span class="tag" style="background:${VC[x[0]]||'#555'};color:#111">${esc(VAR[x[0]]||x[0])}${x[1]>1?' ×'+x[1]:''}</span>`).join(''):(e.variant&&e.variant!=='normal'?`<span class="tag">${esc(VAR[e.variant]||e.variant)}</span>`:'')}${e.cond&&S.coll[e.k]?`<span class="tag">${esc(e.cond)}</span>`:''}${e.note?`<span class="tag">${esc(e.note)}</span>`:''}${+e.alarm>0?`<span class="tag ${hit?'g':''}">Alarm ≤ ${esc(eur(+e.alarm))}</span>`:''}</div></div><div class="v">${qtyOf(e)>1?`<span class="small mute">${qtyOf(e)}× </span>`:''}${p?eur(p):'<span class="mute">kein Preis</span>'}<br>${d}</div></button>`}
+function emptyHint(){return `<p class="mute">Noch keine Karten. Scanne eine Karte oder füge sie über die Suche hinzu.</p><div class="btns"><button class="btn p" data-go="scan">Karte scannen</button><button class="btn" data-go="search">Karten suchen</button></div>`}
+const QI={scan:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',dex:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.5"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',wish:'<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>'};
+const qbtn=(go,ic,t)=>`<button data-go="${go}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${QI[ic]}</svg>${t}</button>`;
+
+/* ================= START ================= */
+function vStart(){
+  const v=total(S.coll),items=Object.values(S.coll),n=items.reduce((s,e)=>s+qtyOf(e),0);
+  const vh=S.vh;let ch='';
+  if(vh.length>1){const prev=vh[vh.length-2][1],cur=vh[vh.length-1][1],d=cur-prev;ch=`<span class="chip ${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${eur(Math.abs(d))} seit ${dfmt(vh[vh.length-2][0])}</span>`}
+  const buy=items.reduce((s,e)=>s+(+e.buy||0)*qtyOf(e),0),bv=items.filter(e=>+e.buy>0).reduce((s,e)=>s+valC(e),0);
+  const top=[...items].sort((a,b)=>unit(b)-unit(a)).slice(0,12);
+  const graded=items.filter(e=>e.grade&&e.grade.co);
+  const hits=Object.values(S.wish).filter(alarmHit);
+  const inst=!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+  return `
+  <section class="hero">
+    <svg class="rings" viewBox="0 0 300 300" aria-hidden="true"><g fill="none" stroke="#f5c33b"><circle cx="150" cy="150" r="130" stroke-width="10" opacity=".22"/><circle cx="150" cy="150" r="95" stroke-width="8" opacity=".3"/><circle cx="150" cy="150" r="62" stroke-width="6" opacity=".4"/></g><circle cx="150" cy="150" r="30" fill="#e5383b" opacity=".35"/></svg>
+    <div class="lbl">Gesamtwert deiner Sammlung</div>
+    <div class="big">${eur(v)}</div>
+    <div class="row">${ch}<span class="chip">${n} Karten</span><span class="chip">${items.length} verschiedene</span>${graded.length?`<span class="chip">${graded.length} gegradet</span>`:''}</div>
+    <div style="margin-top:14px">${chart(vh.map(x=>[dfmt(x[0]),x[1]]),'#f5c33b','Gesamtwert über Zeit')}</div>
+  </section>
+  ${hits.length?`<button class="alarm" data-go="coll" data-cv2="wish" style="width:100%;text-align:left;color:inherit">${ICON.bell}<div><b>Preisalarm!</b><div class="small">${hits.slice(0,3).map(e=>esc(e.name)+' für '+eur(mkt(e))).join(' · ')}${hits.length>3?' …':''}</div></div></button>`:''}
+  <div class="quick">${qbtn('scan','scan','Scannen')}${qbtn('dex','dex','Pokédex')}${qbtn('cal','cal','Releases')}${qbtn('wishl','wish','Wünsche')}</div>
+  <section class="box"><h2>Überblick</h2><div class="stats">
+      <div class="stat"><span class="small mute">Wunschliste kostet</span><b>${eur(total(S.wish))}</b><span class="small mute">${Object.keys(S.wish).length} Karten</span></div>
+      <div class="stat"><span class="small mute">Einkauf vs. heute</span><b class="${bv-buy>=0?'up':'down'}">${buy?(bv-buy>=0?'+':'')+eur(bv-buy):'–'}</b><span class="small mute">${buy?'Karten mit Kaufpreis':'Kaufpreise eintragen'}</span></div>
+      <div class="stat"><span class="small mute">Ø pro Karte</span><b>${n?eur(v/n):'–'}</b></div>
+    </div>
+    <div id="rst" class="small mute" style="margin-top:12px">${S.last?'Preise zuletzt aktualisiert: '+dlong(S.last):'Noch nicht aktualisiert'}</div>
+    <div class="btns" style="margin-top:10px"><button class="btn p" id="doRef">Preise jetzt aktualisieren</button></div></section>
+  <section class="box"><h2 style="display:flex;justify-content:space-between;align-items:baseline">Deine wertvollsten Karten<button class="btn" data-go="coll" style="min-height:36px;padding:6px 12px;font-size:13px;font-family:Rubik,sans-serif">Alle</button></h2>${top.length?`<div class="cards">${top.map(e=>`<button class="ci" data-open="${esc(e.l)}|${esc(e.id)}">${imgTag(e.img,e.name)}${qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}<div class="pr">${unit(e)?eur(unit(e)):'–'}</div><div class="n">${esc(e.name)}</div></button>`).join('')}</div>`:emptyHint()}</section>
+  <section class="box"><h2>Backup</h2><p class="small mute">Deine Sammlung liegt nur auf diesem Gerät. Exportiere ab und zu ein Backup (z. B. in iCloud Drive) – damit ziehst du auch auf ein neues Handy um.</p>
+    <div class="btns"><button class="btn" id="exp">Backup exportieren</button><label class="btn" style="display:inline-flex;align-items:center">Backup importieren<input type="file" id="imp" accept="application/json,.json" hidden></label></div></section>
+  ${inst?`<section class="box"><h2>Als App aufs iPhone</h2><p class="small">In Safari unten auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>. Danach startet Vitez Vault im Vollbild wie eine normale App.</p></section>`:''}`;
+}
+
+/* ================= SUCHE: Serien → Sets → Set-Seite · Kalender · Pokédex ================= */
+let SR={tab:'sets',q:'',serie:null,set:null,page:1,dex:null};
+let SP={sort:'num',dir:1,f:'all',q:''};           // Set-Seite: Sortierung, Filter, Suche
+function vSearch(){
+  return `<div class="tabs" role="tablist">${[['sets','Sets & Karten'],['cal','Releases'],['dex','Pokédex']].map(t=>`<button data-tab="${t[0]}" class="${SR.tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>
+  ${SR.tab==='sets'&&!SR.set?`<form class="sbar" id="sf"><input type="search" id="sq" placeholder="Karten und Sets suchen, z. B. Glurak" value="${esc(SR.q)}" enterkeyhint="search" autocomplete="off"><button class="btn p">Suchen</button></form>`:''}
+  <div id="sres"><p class="mute">Lädt…</p></div>`}
+const yr=d=>d?String(d).slice(0,4):'';
+async function fillSearch(){
+  const el=$('#sres'),l=S.lang;if(!el)return;
+  try{
+    if(SR.tab==='cal')return fillCal(el);
+    if(SR.tab==='dex')return fillDex(el);
+    if(SR.set)return fillSet(el);
+    if(SR.q){const q=SR.q.trim(),per=60;const r=await get(l,`cards?name=like:${enc(q)}&pagination:page=${SR.page}&pagination:itemsPerPage=${per}`);
+      const sets=(await get(l,'sets')).filter(s=>s.name.toLowerCase().includes(q.toLowerCase()));
+      el.innerHTML=`<button class="btn" id="clr" style="margin-bottom:12px">← Alle Serien</button>`+(SR.page>1?`<button class="btn" id="prevp" style="margin:0 0 12px 8px">← Vorherige Seite</button>`:'')+(sets.length?`<h2 class="hd">Sets</h2><div class="sets" style="margin-bottom:18px">${sets.slice(0,12).map(setTile).join('')}</div>`:'')+`<h2 class="hd">Karten</h2>`+(r.length?`<div class="cards">${r.map(c=>tile(l,c)).join('')}</div>${r.length===per?`<button class="btn more" id="more">Weitere laden</button>`:''}`:'<p class="mute">Nichts gefunden. Tipp: In DE deutsche Namen („Glurak“), in EN englische („Charizard“), in JA japanische („リザードン“).</p>');return}
+    if(SR.dex){const r=await get(l,`cards?dexId=eq:${SR.dex}`);
+      el.innerHTML=`<div class="crumb"><button class="btn" id="back">← Zurück</button><h2 style="font-size:21px">Pokédex #${SR.dex}</h2><span class="small mute">${r.length} Karten</span></div>`+(r.length?`<div class="cards">${r.map(c=>tile(l,c)).join('')}</div>`:'<p class="mute">Keine Karten in dieser Sprache.</p>');return}
+    if(SR.serie){const s=await get(l,'series/'+enc(SR.serie));const sets=[...(s.sets||[])].reverse();
+      el.innerHTML=`<div class="crumb"><button class="btn" id="back">← Alle Serien</button>${s.logo?`<img src="${esc(logo(s.logo))}" alt="" onerror="this.remove()">`:''}<div><h2 style="font-size:22px">${esc(s.name)}</h2><span class="small mute">${sets.length} Sets</span></div></div><div class="sets">${sets.map(setTile).join('')}</div>`;return}
+    /* Startansicht: alle Serien, neueste zuerst */
+    const ser=[...(await get(l,'series'))].reverse();
+    el.innerHTML=`<h2 class="hd">${{de:'Deutsche',en:'Englische',ja:'Japanische'}[l]} Karten</h2><p class="small mute" style="margin:-4px 0 14px">${ser.length} Serien – wähle eine Serie, um ihre Sets zu sehen.</p><div class="series" id="serl">${ser.map(s=>`<button class="serie" data-serie="${esc(s.id)}"><div class="lg">${s.logo?`<img loading="lazy" src="${esc(logo(s.logo))}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.closest('button').dataset.n}))">`:`<b>${esc(s.name)}</b>`}</div><div class="si"><div><b>${esc(s.name)}</b><span class="small mute" data-sc="${esc(s.id)}">&nbsp;</span></div><span class="ar">›</span></div></button>`).join('')}</div>`;
+    el.querySelectorAll('.serie').forEach((b,i)=>b.dataset.n=ser[i].name);
+    pool(ser,6,async s=>{try{const d=await get(l,'series/'+enc(s.id));const n=(d.sets||[]).length;const sp=el.querySelector(`[data-sc="${CSS.escape(s.id)}"]`);if(sp)sp.textContent=`${n} Sets${d.releaseDate?' · ab '+yr(d.releaseDate):''}`}catch(_){}});
+  }catch(e){el.innerHTML=`<p class="mute">Kartendaten konnten nicht geladen werden (${esc(e.message)}). Bist du online?</p>`}
+}
+function setTile(s){const l=S.lang;const own=Object.values(S.coll).filter(e=>e.l===l&&e.setId===s.id).length;const t=s.cardCount?.total||0;
+  return `<button class="set" data-set="${esc(s.id)}">${s.logo?`<img loading="lazy" src="${esc(logo(s.logo))}" alt="" onerror="this.remove()">`:''}<b>${esc(s.name)}</b><span class="small mute">${t?t+' Karten':''}${own?` · ${Math.round(own/Math.max(t,1)*100)} % komplett`:''}</span>${own?`<div class="bar pr"><i style="width:${t?Math.min(100,own/t*100):0}%"></i></div>`:''}</button>`}
+
+/* Set-Seite wie ein Katalog: Kopf mit Werten, Sortierung, Preis unter jeder Karte, Varianten zum Abhaken */
+const FULL={};   // geladene Kartendetails je "l:id"
+async function fillSet(el){
+  const l=S.lang,sid=SR.set;
+  const s=await get(l,'sets/'+enc(sid));const cards=s.cards||[];
+  el.innerHTML=`<div class="shead">
+     <div class="slogo">${s.logo?`<img src="${esc(logo(s.logo))}" alt="" onerror="this.remove()">`:''}</div>
+     <div class="stitle"><span class="small mute">${esc(s.serie?.name||'')}</span><h2>${esc(s.name)}</h2><button class="btn" id="back" style="margin-top:8px;min-height:38px;padding:6px 12px">← Zurück</button></div>
+     <div class="sstats">
+       <div><span>Erschienen</span><b>${esc(dlong(s.releaseDate))||'–'}</b></div>
+       <div><span>Karten</span><b>${cards.length}</b><em>${s.cardCount?.official?s.cardCount.official+' + '+Math.max(0,cards.length-s.cardCount.official)+' Secret Rares':''}</em></div>
+       <div><span>Set-Wert</span><b class="pg" id="sval">…</b><em>jede Karte 1×, Trendpreis</em></div>
+       <div><span>Wertvollste Karte</span><b id="stop">…</b></div>
+       <div><span>Du hast</span><b id="shave">–</b><div class="bar" style="margin-top:6px"><i id="shbar" style="width:0"></i></div></div>
+     </div></div>
+   <div class="stool">
+     <input type="search" id="spq" placeholder="In diesem Set suchen: Name oder Nummer" value="${esc(SP.q)}">
+     <div class="chips"><span class="small mute">Sortieren</span>${[['num','Nummer'],['name','Name'],['rar','Seltenheit'],['price','Preis']].map(x=>`<button data-sort="${x[0]}" class="${SP.sort===x[0]?'on':''}">${x[1]}${SP.sort===x[0]?(SP.dir>0?' ↑':' ↓'):''}</button>`).join('')}</div>
+     <div class="chips"><span class="small mute">Zeigen</span>${[['all','Alle'],['have','Habe ich'],['miss','Fehlt mir']].map(x=>`<button data-filt="${x[0]}" class="${SP.f===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
+     <div class="vleg">${Object.entries(VAR).slice(0,3).map(([v,n])=>`<span><i style="border-color:${VC[v]}"></i>${n}</span>`).join('')}<span class="small mute">Kästchen antippen = besitze ich</span></div>
+   </div>
+   <div class="setgrid" id="sgrid"></div><div id="sprog" class="small mute" style="margin-top:10px"></div>`;
+  const draw=()=>drawSet(l,s,cards);draw();
+  let done=0;const todo=cards.filter(c=>!FULL[l+':'+c.id]);
+  if(todo.length){await pool(todo,6,async c=>{try{FULL[l+':'+c.id]=await card(l,c.id)}catch(_){FULL[l+':'+c.id]={...c,_err:1}}done++;if(SR.set!==sid)return;const pr=$('#sprog');if(pr)pr.textContent=done<todo.length?`Lade Preise… ${done}/${todo.length}`:'';if(done%12===0||done===todo.length)draw()})}
+}
+function drawSet(l,s,cards){
+  const g=$('#sgrid');if(!g||SR.set!==s.id)return;
+  const priceOf=c=>{const f=FULL[l+':'+c.id];const p=f?.pricing?.cardmarket;return p?(p.trend??p['trend-holo']??p.avg??0):null};
+  let list=cards.map((c,i)=>({c,i,f:FULL[l+':'+c.id],p:priceOf(c),e:S.coll[l+':'+c.id]}));
+  const sum=list.reduce((a,x)=>a+(x.p||0),0),best=list.filter(x=>x.p).sort((a,b)=>b.p-a.p)[0],have=list.filter(x=>x.e).length;
+  const sv=$('#sval');if(sv)sv.textContent=list.some(x=>x.p!=null)?eur(sum):'…';
+  const st=$('#stop');if(st)st.innerHTML=best?`${esc(best.c.name)} <span class="pg">${eur(best.p)}</span>`:'…';
+  const sh=$('#shave');if(sh)sh.textContent=`${have} / ${cards.length} · ${cards.length?Math.round(have/cards.length*100):0} %`;
+  const sb=$('#shbar');if(sb)sb.style.width=(cards.length?have/cards.length*100:0)+'%';
+  const q=SP.q.trim().toLowerCase();
+  if(q)list=list.filter(x=>x.c.name.toLowerCase().includes(q)||String(x.c.localId).toLowerCase().replace(/^0+/,'')===q.replace(/^#?0*/,''));
+  if(SP.f==='have')list=list.filter(x=>x.e);if(SP.f==='miss')list=list.filter(x=>!x.e);
+  const cmp={num:(a,b)=>a.i-b.i,name:(a,b)=>a.c.name.localeCompare(b.c.name),rar:(a,b)=>RAR(a.f?.rarity)-RAR(b.f?.rarity)||a.i-b.i,price:(a,b)=>(a.p??-1)-(b.p??-1)||a.i-b.i}[SP.sort];
+  list.sort((a,b)=>cmp(a,b)*SP.dir);
+  g.innerHTML=list.length?list.map(({c,f,p,e})=>{
+    const vars=f&&!f._err?Object.entries(f.variants||{}).filter(x=>x[1]).map(x=>x[0]):[];
+    const own=e?ownOf(e):{};
+    return `<div class="sc ${e?'has':''}"><button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(c.image,c.name)}${e&&qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}${S.wish[l+':'+c.id]?'<span class="wsh">♥</span>':''}</button>
+      <div class="sr"><b>${esc(c.name)}</b><span class="pg">${p==null?(f?'–':'…'):eur(p)}</span></div>
+      <div class="sr2"><span class="mute">#${esc(c.localId)}</span>${f?.rarity?`<span class="rd" title="${esc(f.rarity)}">${'◆'.repeat(Math.min(3,Math.max(1,Math.ceil(RAR(f.rarity)/3))))}</span>`:''}</div>
+      <div class="vsq">${vars.map(v=>`<button class="sq ${own[v]>0?'on':''}" style="--c:${VC[v]||'#888'}" data-tog="${esc(l)}|${esc(c.id)}|${esc(v)}" aria-label="${esc(VAR[v]||v)}: ${own[v]>0?'besitze ich':'besitze ich nicht'}" aria-pressed="${own[v]>0}">${own[v]>0?'✓':''}</button>`).join('')}</div></div>`}).join(''):'<p class="mute">Keine Karten für diese Auswahl.</p>';
+}
+async function toggleVar(l,id,v){
+  const k=l+':'+id;let c=FULL[k];if(!c||c._err)c=FULL[k]=await card(l,id);
+  let e=S.coll[k];
+  if(!e){e=S.coll[k]={...snap(c,l),own:{},cond:'NM',buy:'',grade:{co:'',g:'',val:''},added:today(),h:[]}}
+  const o=ownOf(e);o[v]=o[v]>0?0:1;Object.keys(o).forEach(x=>{if(!(o[x]>0))delete o[x]});
+  if(!Object.keys(o).length){delete S.coll[k];toast(`${c.name} entfernt`)}
+  else{e.qty=qtyOf(e);e.variant=mainVar(e);pushH(e);toast(`${c.name} · ${VAR[v]||v} ${o[v]?'hinzugefügt':'entfernt'}`)}
+  rec();save();
+  const s=await get(l,'sets/'+enc(SR.set||c.set?.id));if($('#sgrid'))drawSet(l,s,s.cards||[]);
+}
+
+/* Release-Kalender: die neuesten Sets aller drei Sprachen nach Datum */
+async function fillCal(el){
+  el.innerHTML='<p class="mute">Lade Release-Daten für Deutsch, Englisch und Japanisch…</p>';
+  const out=[];
+  await pool(['de','en','ja'],3,async l=>{try{const sets=[...(await get(l,'sets'))].reverse().slice(0,18);await pool(sets,6,async s=>{try{const d=await get(l,'sets/'+enc(s.id));if(d.releaseDate)out.push({l,id:s.id,name:d.name,date:d.releaseDate,logo:d.logo,n:d.cardCount?.total||0})}catch(_){}})}catch(_){}});
+  if(!out.length){el.innerHTML='<p class="mute">Offline – Release-Daten konnten nicht geladen werden.</p>';return}
+  const t=today(),soon=out.filter(x=>x.date>t).sort((a,b)=>a.date<b.date?-1:1),past=out.filter(x=>x.date<=t).sort((a,b)=>a.date<b.date?1:-1);
+  const flag={de:'DE',en:'EN',ja:'JA'};
+  const it=x=>{const [y,m,d]=x.date.split('-');return `<button class="it ${x.date>t?'soon':''}" data-cal="${esc(x.l)}|${esc(x.id)}"><div class="d">${d}.${m}.<br><span class="small mute">${y}</span></div><div><b>${esc(x.name)}</b><div class="small mute"><span class="tag">${flag[x.l]}</span>${x.n?x.n+' Karten':''}</div></div>${x.logo?`<img loading="lazy" src="${esc(logo(x.logo))}" alt="" onerror="this.remove()">`:'<span></span>'}</button>`};
+  el.innerHTML=(soon.length?`<h2 style="font-size:19px;margin-bottom:10px">Demnächst</h2><div class="cal" style="margin-bottom:18px">${soon.map(it).join('')}</div>`:'')+`<h2 style="font-size:19px;margin-bottom:10px">Zuletzt erschienen</h2><div class="cal">${past.slice(0,30).map(it).join('')}</div><p class="small mute" style="margin-top:12px">Die Datenbank nimmt neue Sets meist kurz vor oder zum Release auf – weit angekündigte Sets erscheinen hier erst dann.</p>`;
+}
+
+/* Pokédex-Modus */
+const GENS=[[1,151],[152,251],[252,386],[387,493],[494,649],[650,721],[722,809],[810,905],[906,1025]];
+function fillDex(el){
+  const own=new Map();Object.values(S.coll).forEach(e=>(e.dexs&&e.dexs.length?e.dexs:[e.dex]).forEach(d=>{if(d&&d<2000&&!own.has(d))own.set(d,e.name)}));
+  const max=1025,have=[...own.keys()].filter(d=>d<=max).length;
+  el.innerHTML=`<section class="box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Dein Pokédex</h2><b style="font-family:var(--hd);font-size:24px;color:var(--y)">${have} / ${max}</b></div><div class="bar"><i style="width:${have/max*100}%"></i></div><p class="small mute" style="margin-top:8px">Gold = du hast mindestens eine Karte dieses Pokémon. Antippen zeigt alle Karten dazu.</p></section>`+
+  GENS.map((g,i)=>{const n=g[1]-g[0]+1,h=[...own.keys()].filter(d=>d>=g[0]&&d<=g[1]).length;let s='';for(let d=g[0];d<=g[1];d++){const nm=own.get(d);s+=`<button class="dx ${nm?'on':''}" data-dex="${d}">#${d}${nm?`<b>${esc(nm)}</b>`:''}</button>`}return `<div class="gen"><span>Generation ${i+1}</span><span class="small mute">${h} / ${n}</span></div><div class="dex">${s}</div>`}).join('');
+}
+
+/* ================= KARTEN-DETAIL ================= */
+async function openCard(l,id){
+  const sh=$('#sheet'),inn=$('#sheetIn');sh.classList.add('on');document.body.style.overflow='hidden';
+  inn.innerHTML='<button class="x" data-close aria-label="Schließen">×</button><p class="mute">Lädt Karte…</p>';
+  let c;try{c=await card(l,id)}catch(e){inn.innerHTML='<button class="x" data-close aria-label="Schließen">×</button><p>Karte konnte nicht geladen werden.</p>';return}
+  const k=l+':'+id,e=S.coll[k],w=S.wish[k],p=c.pricing?.cardmarket;
+  const vars=Object.entries(c.variants||{}).filter(x=>x[1]).map(x=>x[0]);if(!vars.length)vars.push('normal');
+  const sn=snap(c,l);const cur=e?{...e}:{...sn,qty:1,variant:vars[0],cond:'NM',buy:'',grade:{co:'',g:'',val:''}};
+  const own=e?{...ownOf(e)}:{[vars[0]]:1};Object.keys(own).forEach(v=>{if(!vars.includes(v))vars.push(v)});
+  const tk=tkey(sn);
+  const cmPts=p?[['Ø 30 T.',p.avg30],['Ø 7 T.',p.avg7],['Ø 1 T.',p.avg1],['Trend',p.trend]].filter(x=>x[1]!=null):[];
+  const hPts=(e?.h||w?.h||[]).map(x=>[dfmt(x[0]),x[1]]);
+  const GC=LS.get('gc',{}),gc=GC[k]||{};
+  inn.innerHTML=`<button class="x" data-close aria-label="Schließen">×</button>
+  <div class="det"><div class="pic">${c.image?`<img src="${esc(img(c.image,'high'))}" alt="${esc(c.name)}">`:`<div class="ph" style="aspect-ratio:245/337">${esc(c.name)}</div>`}</div>
+  <div>
+    <h2>${esc(c.name)}</h2>
+    <div class="small mute">${esc(c.set?.name||'')} · #${esc(c.localId)}${sn.tot?'/'+esc(sn.tot):''} · ${esc(l.toUpperCase())}${c.rarity?' · '+esc(c.rarity):''}${c.illustrator?' · Illus. '+esc(c.illustrator):''}</div>
+    <div style="margin-top:8px"><span class="tag" style="background:${TC[tk][0]};color:#fff">${esc((c.types||[])[0]||TC[tk][1])}</span>${c.hp?`<span class="tag r">${esc(c.hp)} KP</span>`:''}${e?`<span class="tag y">In Sammlung · ${qtyOf(e)}×</span>`:''}${w?'<span class="tag r">Wunschliste</span>':''}</div>
+    ${p?`<div class="prices"><div class="main"><span>Cardmarket-Trend${p.jp?' · japanische Version':''}</span><b>${eur(p.trend??p['trend-holo'])}</b></div>
+      <div><span>Ø Verkauf</span><b>${eur(p.avg)}</b></div><div><span>Ab (niedrigstes)</span><b>${eur(p.low)}</b></div><div><span>Ø 30 Tage</span><b>${eur(p.avg30)}</b></div>
+      ${p['trend-holo']!=null?`<div><span>Trend Reverse/Holo</span><b>${eur(p['trend-holo'])}</b></div><div><span>Ab Reverse/Holo</span><b>${eur(p['low-holo'])}</b></div><div><span>Ø 30 T. Reverse</span><b>${eur(p['avg30-holo'])}</b></div>`:''}
+      </div><div class="small mute">Stand ${esc(dlong(p.updated))} · täglich aktualisiert</div>
+      <h3 class="sub">Cardmarket-Verlauf (letzte 30 Tage)</h3>${chart(cmPts,'#f5c33b','Cardmarket-Durchschnittspreise')}`
+      :`<p class="mute" style="margin:12px 0">${l==='ja'?'Für diese japanische Karte liegt noch kein Cardmarket-Preis vor. Die japanischen Preise kommen aus einer täglich erzeugten Datei – siehe Anleitung.':'Für diese Karte gibt es keine Cardmarket-Preise in der Datenbank.'} Nutze die Links unten oder trag einen eigenen Wert ein.</p>`}
+    ${hPts.length?`<h3 class="sub">Dein gespeicherter Verlauf</h3>${chart(hPts,'#e5383b','Gespeicherter Preisverlauf')}`:''}
+  </div></div>
+
+  <section class="box" style="margin-top:18px"><h2>${e?'In deiner Sammlung':'Zur Sammlung hinzufügen'}</h2>
+    <div class="form">
+      <div style="grid-column:1/-1" class="vq"><span class="small mute">Anzahl je Variante</span>${vars.map(v=>`<div class="vqi"><span class="vd" style="background:${VC[v]||'#888'}"></span><span class="vn">${esc(VAR[v]||v)}<span class="small mute">${p?' · '+eur(vprice({cm:p},v)):''}</span></span><div class="qty"><button type="button" data-q="${esc(v)}" data-d="-1" aria-label="weniger ${esc(VAR[v]||v)}">−</button><b id="q_${esc(v)}">${own[v]||0}</b><button type="button" data-q="${esc(v)}" data-d="1" aria-label="mehr ${esc(VAR[v]||v)}">+</button></div></div>`).join('')}</div>
+      <label>Zustand<select id="fc">${['MT','NM','EX','GD','LP','PL','PO'].map(v=>`<option ${v===cur.cond?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label>Kaufpreis pro Stück (€)<input type="number" id="fb" inputmode="decimal" step="0.01" min="0" value="${esc(cur.buy)}"></label>
+      <label>Grading<select id="gco">${['','PSA','BGS','CGC','TAG','ACE'].map(v=>`<option value="${v}" ${v===(cur.grade?.co||'')?'selected':''}>${v||'Nicht gegradet'}</option>`).join('')}</select></label>
+      <label>Note<input type="text" id="gg" placeholder="z. B. 10 oder 9.5" value="${esc(cur.grade?.g||'')}"></label>
+      <label style="grid-column:1/-1">Eigener Wert der gegradeten Karte (€) – ersetzt den Cardmarket-Preis im Gesamtwert<input type="number" id="gv" inputmode="decimal" step="0.01" min="0" value="${esc(cur.grade?.val||'')}"></label>
+    </div>
+    <div class="btns" style="margin-top:14px"><button class="btn p" id="sv">${e?'Speichern':'Zur Sammlung'}</button>${e?'<button class="btn r" id="rm">Entfernen</button>':''}<button class="btn" id="wl">${w?'♥ Von Wunschliste nehmen':'♡ Auf die Wunschliste'}</button></div>
+    ${w?`<div class="form" style="margin-top:14px"><label style="grid-column:1/-1"><span style="display:flex;gap:6px;align-items:center;color:var(--ink);font-weight:600"><span style="width:20px;height:20px;color:var(--g);display:inline-flex">${ICON.bell}</span>Preisalarm: melden, wenn der Preis auf oder unter … € fällt</span><input type="number" id="al" inputmode="decimal" step="0.01" min="0" placeholder="z. B. ${p?.trend?Math.floor(p.trend*0.85):10}" value="${esc(w.alarm||'')}"></label></div><p class="small mute">Geprüft wird bei jeder Preis-Aktualisierung (automatisch einmal am Tag beim Öffnen).</p>`:''}
+  </section>
+
+  <section class="box"><h2>Lohnt sich das Graden?</h2>
+    <div class="form">
+      <label>Rohpreis ungegradet (€)<input type="number" id="cr" inputmode="decimal" step="0.01" value="${esc(gc.raw??(p?.trend??''))}"></label>
+      <label>Kosten Grading + Versand (€)<input type="number" id="ck" inputmode="decimal" step="0.01" value="${esc(gc.cost??40)}"></label>
+      <label>Verkaufswert PSA 10 (€)<input type="number" id="c10" inputmode="decimal" step="0.01" placeholder="aus PriceCharting/eBay" value="${esc(gc.v10??'')}"></label>
+      <label>Verkaufswert PSA 9 (€)<input type="number" id="c9" inputmode="decimal" step="0.01" placeholder="aus PriceCharting/eBay" value="${esc(gc.v9??'')}"></label>
+      <label style="grid-column:1/-1">Chance auf eine 10: <b id="cpv" style="color:var(--ink)">${gc.p??40} %</b><input type="range" id="cp" min="0" max="100" step="5" value="${gc.p??40}" style="accent-color:var(--y);min-height:44px"></label>
+    </div>
+    <div id="cres" style="margin-top:10px"></div>
+    <p class="small mute">PSA-10- und PSA-9-Werte findest du über die Links unten (PriceCharting zeigt beide). Die Grading-Kosten sind ein Platzhalter – trag deinen echten Preis inkl. Versand und Versicherung ein.</p>
+  </section>
+
+  <section class="box"><h2>Zuletzt verkauft &amp; Grading-Preise</h2>
+    <div class="links" id="lnk">${links(c.name,c.localId,sn.tot,l)}</div>
+    <p class="small mute" style="margin-top:10px">PSA-, Beckett- und „Last Sold“-Preise sind nicht frei abrufbar – die Links öffnen die echten Verkäufe direkt bei eBay, PriceCharting und PSA.</p>
+  </section>`;
+  drawCharts();
+  if(l!=='en')get('en','cards/'+enc(id)).then(en=>{const el=$('#lnk');if(el&&en?.name)el.innerHTML=links(en.name,en.localId,sn.tot,l)}).catch(()=>{});
+  inn.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const v=b.dataset.q;own[v]=Math.max(0,(own[v]||0)+ +b.dataset.d);$('#q_'+v).textContent=own[v]});
+  $('#sv').onclick=()=>{const old=S.coll[k];const o=Object.fromEntries(Object.entries(own).filter(x=>x[1]>0));const qn=Object.values(o).reduce((s,n)=>s+n,0);
+    if(!qn){if(old){delete S.coll[k];rec();save();toast('Entfernt');closeSheet();render()}else toast('Wähle mindestens eine Variante');return}
+    const n={...sn,own:o,qty:qn,variant:Object.keys(o)[0],cond:$('#fc').value,buy:$('#fb').value,grade:{co:$('#gco').value,g:$('#gg').value.trim(),val:$('#gv').value},added:old?.added||today(),h:old?.h||w?.h||[]};S.coll[k]=n;pushH(n);rec();save();toast(old?'Gespeichert':'Zur Sammlung hinzugefügt');closeSheet();render()};
+  if(e)$('#rm').onclick=()=>{delete S.coll[k];rec();save();toast('Entfernt');closeSheet();render()};
+  $('#wl').onclick=()=>{if(S.wish[k])delete S.wish[k];else{const n={...sn,qty:1,variant:vars[0],added:today(),h:[]};pushH(n);S.wish[k]=n}save();toast(S.wish[k]?'Auf der Wunschliste – setz dir gern einen Preisalarm':'Von der Wunschliste genommen');openCard(l,id);render()};
+  if(w)$('#al').oninput=ev=>{w.alarm=ev.target.value;save()};
+  const calc=()=>{const n=i=>parseFloat(String($(i).value).replace(',','.')),raw=n('#cr')||0,cost=n('#ck')||0,v10=n('#c10'),v9=n('#c9'),pp=+$('#cp').value/100;$('#cpv').textContent=Math.round(pp*100)+' %';
+    GC[k]={raw:$('#cr').value,cost:$('#ck').value,v10:$('#c10').value,v9:$('#c9').value,p:$('#cp').value};LS.set('gc',GC);
+    const r=$('#cres');if(isNaN(v10)||isNaN(v9)){r.innerHTML='<p class="small mute">Trag die Verkaufswerte für PSA 10 und PSA 9 ein – dann rechne ich aus, ob es sich lohnt.</p>';return}
+    const ev=pp*v10+(1-pp)*v9-cost,gain=ev-raw,be=v10-v9?(raw+cost-v9)/(v10-v9)*100:null;
+    const [txt,col]=gain>raw*.25&&gain>15?['Lohnt sich','var(--g)']:gain>0?['Knapp – nur wenn du dir bei der Qualität sicher bist','var(--y)']:['Lohnt sich eher nicht – roh verkaufen oder behalten','var(--r)'];
+    r.innerHTML=`<div style="border-left:5px solid ${col};padding:8px 12px;background:var(--bg3);border-radius:10px"><b style="font-size:18px;color:${col}">${txt}</b><div class="small" style="margin-top:4px">Erwarteter Wert nach Grading (abzgl. Kosten): <b>${eur(ev)}</b> · gegenüber roh: <b class="${gain>=0?'up':'down'}">${gain>=0?'+':''}${eur(gain)}</b>${be==null?'':be<=0?'<br>Selbst mit einer 9 machst du noch Plus.':be>=100?'<br>Selbst eine sichere 10 deckt die Kosten nicht.':`<br>Break-even: Du brauchst mindestens <b>${Math.round(be)} %</b> Chance auf eine 10.`}</div></div>`};
+  ['#cr','#ck','#c10','#c9','#cp'].forEach(i=>$(i).oninput=calc);calc();
+}
+function links(name,no,tot,l){const nn=`${name} ${no}${tot?'/'+tot:''}`,jp=l==='ja'?' japanese':'';return [
+  ['Cardmarket',`https://www.cardmarket.com/de/Pokemon/Products/Search?searchString=${enc(name)}`],
+  ['eBay <b>verkauft</b>',`https://www.ebay.de/sch/i.html?_nkw=${enc(nn+jp)}&LH_Sold=1&LH_Complete=1`],
+  ['eBay verkauft <b>PSA 10</b>',`https://www.ebay.de/sch/i.html?_nkw=${enc(nn+jp+' PSA 10')}&LH_Sold=1&LH_Complete=1`],
+  ['eBay verkauft <b>BGS</b>',`https://www.ebay.de/sch/i.html?_nkw=${enc(nn+jp+' BGS')}&LH_Sold=1&LH_Complete=1`],
+  ['PriceCharting <b>PSA/BGS</b>',`https://www.pricecharting.com/search-products?q=${enc(name+' '+no+jp)}&type=prices`],
+  ['PSA Auction Prices',`https://www.psacard.com/auctionprices`]
+ ].map(x=>`<a href="${esc(x[1])}" target="_blank" rel="noopener">${x[0]} ↗</a>`).join('')}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.style.overflow=''}
+
+/* ================= SCAN ================= */
+let worker=null,wLang='';
+function vScan(){return `<div class="scan">
+  <div><label class="shoot" for="cam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Karte fotografieren</b><span class="small mute">Gerade und formatfüllend, gutes Licht, wenig Spiegelung</span></label><input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <div id="sst" class="small mute" style="margin-top:12px"></div><img id="prev" alt="" hidden></div>
+  <div><section class="box"><h2>Oder Nummer eintippen</h2><form id="nf" class="form"><label>Kartennummer<input type="text" id="nno" placeholder="z. B. 136/189"></label><label>Name (optional)<input type="text" id="nna" placeholder="z. B. Glurak"></label><button class="btn p" style="grid-column:1/-1">Karte finden</button></form>
+  <p class="small mute">Die Nummer steht unten links oder rechts auf der Karte. Kartensprache oben rechts wählen.</p></section>
+  <div id="cand"></div></div></div>`}
+async function loadTess(){if(window.Tesseract)return;await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=res;s.onerror=()=>rej(new Error('Texterkennung konnte nicht geladen werden'));document.head.appendChild(s)})}
+function crop(bmp,y0,y1,x0=0,x1=1,scale=2){const w=bmp.width,h=bmp.height,cw=Math.round(w*(x1-x0)),chh=Math.round(h*(y1-y0));const f=Math.min(scale,2400/cw);const cv=document.createElement('canvas');cv.width=cw*f;cv.height=chh*f;const g=cv.getContext('2d');g.filter='grayscale(1) contrast(1.6)';g.drawImage(bmp,w*x0,h*y0,cw,chh,0,0,cv.width,cv.height);return cv}
+async function doScan(file){
+  const st=$('#sst'),pv=$('#prev');pv.src=URL.createObjectURL(file);pv.hidden=false;$('#cand').innerHTML='';
+  try{
+    st.textContent='Lade Texterkennung (beim ersten Mal ein paar Sekunden)…';await loadTess();
+    const lg=S.lang==='de'?'deu+eng':S.lang==='ja'?'jpn+eng':'eng';
+    if(!worker||wLang!==lg){if(worker)await worker.terminate();worker=await Tesseract.createWorker(lg);wLang=lg}
+    const bmp=await createImageBitmap(file);
+    st.textContent='Lese Kartennummer…';const bot=(await worker.recognize(crop(bmp,.86,1))).data.text;
+    st.textContent='Lese Namen…';const topT=(await worker.recognize(crop(bmp,0,.14,0,.75))).data.text;
+    const m=bot.replace(/[oO]/g,'0').match(/(\d{1,3})\s*[\/|\\]\s*(\d{2,3})/);
+    st.textContent=m?`Erkannt: Nummer ${m[1]}/${m[2]} · suche passende Karte…`:'Keine Nummer erkannt – suche über den Namen…';
+    await findCards(m?m[1]:'',m?m[2]:'',topT);
+  }catch(e){st.textContent='Scan fehlgeschlagen: '+e.message+'. Tippe die Nummer rechts ein.'}
+}
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\u3040-\u30ff\u4e00-\u9fff]/g,'');
+async function findCards(no,tot,hint){
+  const l=S.lang,el=$('#cand');el.innerHTML='<p class="mute">Suche…</p>';
+  try{
+    let list=[];
+    if(no){const n=String(+no),vals=[...new Set([n,n.padStart(3,'0'),no])].join('|');list=await get(l,`cards?localId=eq:${enc(vals)}`);
+      if(tot){const sm=await setsMap(l);const f=list.filter(c=>{const s=sm[setIdOf(c.id)];return s&&+(s.cardCount?.official)===+tot});if(f.length)list=f}}
+    const h=norm(hint);
+    if(h){list=list.map(c=>{const nn=norm(c.name);return [c,nn&&h.includes(nn)?3:nn.length>3&&h.includes(nn.slice(0,4))?1:0]}).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+      if(!list.length){const w=String(hint).split(/[^A-Za-zÀ-ÿ\u3040-\u30ff\u4e00-\u9fff]+/).filter(x=>x.length>2).sort((a,b)=>b.length-a.length)[0];if(w)list=await get(l,`cards?name=like:${enc(w)}&pagination:page=1&pagination:itemsPerPage=40`)}}
+    el.innerHTML=list.length?`<h2 style="font-size:19px;margin-bottom:6px">Ist es eine davon?</h2><p class="small mute" style="margin-bottom:10px">Antippen, prüfen, „Zur Sammlung“.</p><div class="cards">${list.slice(0,24).map(c=>tile(l,c)).join('')}</div>`:'<p class="mute">Keine passende Karte gefunden. Prüfe Nummer und Kartensprache.</p>';
+  }catch(e){el.innerHTML=`<p class="mute">Fehler bei der Suche: ${esc(e.message)}</p>`}
+}
+
+/* ================= SAMMLUNG / WUNSCHLISTE ================= */
+function vColl(){
+  const src=S.cview==='coll'?S.coll:S.wish;let items=Object.values(src);
+  const q=S.cq.toLowerCase();if(q)items=items.filter(e=>(e.name+' '+e.set).toLowerCase().includes(q));
+  const so={val:(a,b)=>unit(b)-unit(a),name:(a,b)=>a.name.localeCompare(b.name),set:(a,b)=>a.set.localeCompare(b.set)||(parseInt(a.no)||0)-(parseInt(b.no)||0),new:(a,b)=>(b.added||'').localeCompare(a.added||''),alarm:(a,b)=>(alarmHit(b)-alarmHit(a))||unit(b)-unit(a)}[S.csort]||((a,b)=>0);items.sort(so);
+  return `<div class="tabs"><button data-cv="coll" class="${S.cview==='coll'?'on':''}">Sammlung (${Object.keys(S.coll).length})</button><button data-cv="wish" class="${S.cview==='wish'?'on':''}">Wunschliste (${Object.keys(S.wish).length})</button></div>
+  <section class="box" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px"><div><span class="small mute">${S.cview==='coll'?'Gesamtwert':'Kosten Wunschliste'}</span><div style="font-family:var(--hd);font-size:32px;font-weight:800;color:var(--y)">${eur(total(src))}</div></div><button class="btn" id="doRef2">Preise aktualisieren</button><div id="rst" class="small mute" style="width:100%"></div></section>
+  <div class="ctrl"><label>Suchen<input type="search" id="cq" value="${esc(S.cq)}" placeholder="Name oder Set"></label><label>Sortieren<select id="cs">${[['val','Wert (hoch → niedrig)'],['name','Name'],['set','Set & Nummer'],['new','Zuletzt hinzugefügt'],...(S.cview==='wish'?[['alarm','Preisalarm zuerst']]:[])].map(x=>`<option value="${x[0]}" ${S.csort===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label></div>
+  ${items.length?`<div class="rows">${items.map(rowItem).join('')}</div>`:(S.cview==='coll'?emptyHint():'<p class="mute">Deine Wunschliste ist leer. Öffne eine Karte und tippe „Auf die Wunschliste“ – dort kannst du auch einen Preisalarm setzen.</p>')}`}
+
+/* ================= BINDER ================= */
+function vBinder(){const b=S.binder;return `
+  <div class="ctrl">
+    <label>Inhalt<select id="bs">${[['coll','Meine Sammlung'],['wish','Wunschliste'],['set','Set-Fortschritt (Master-Set)']].map(x=>`<option value="${x[0]}" ${b.src===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
+    ${b.src==='set'?`<label>Set<select id="bset"><option>Lädt…</option></select></label>`:`<label>Sortierung<select id="bo">${[['rainbow','Regenbogen (nach Farbe)'],['set','Set & Nummer'],['dex','Pokédex-Nummer'],['val','Wert (Top-Karten zuerst)'],['name','Name A–Z']].map(x=>`<option value="${x[0]}" ${b.sort===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>`}
+    <label>Binder-Seite<select id="bg">${[['3','9 Fächer (3×3)'],['2','4 Fächer (2×2)'],['4','12 Fächer (3×4)']].map(x=>`<option value="${x[0]}" ${b.grid===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></label>
+  </div><div id="bbody"><p class="mute">Lädt…</p></div>`}
+async function fillBinder(){
+  const b=S.binder,el=$('#bbody');if(!el)return;const per=b.grid==='2'?4:b.grid==='4'?12:9,cols=b.grid==='2'?2:b.grid==='4'?4:3;
+  let slots=[],legend='',head='';
+  if(b.src==='set'){
+    const l=S.lang;let sets;try{sets=[...(await get(l,'sets'))].reverse()}catch(e){el.innerHTML='<p class="mute">Offline – Sets können nicht geladen werden.</p>';return}
+    if(!b.set||!sets.find(s=>s.id===b.set)){const own=Object.values(S.coll).find(e=>e.l===l);b.set=own?.setId&&sets.find(s=>s.id===own.setId)?own.setId:sets[0]?.id}
+    const sel=$('#bset');if(sel)sel.innerHTML=sets.map(s=>`<option value="${esc(s.id)}" ${s.id===b.set?'selected':''}>${esc(s.name)}</option>`).join('');
+    const s=await get(l,'sets/'+enc(b.set));const cards=s.cards||[];let have=0;
+    slots=cards.map(c=>{const e=S.coll[l+':'+c.id];if(e)have++;return {c:{img:c.image,name:c.name,no:c.localId,l,id:c.id},own:!!e,q:e?qtyOf(e):0}});
+    head=`<section class="box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>${esc(s.name)}</h2><b style="font-family:var(--hd);font-size:24px;color:var(--y)">${have} / ${cards.length} · ${cards.length?Math.round(have/cards.length*100):0} %</b></div><div class="bar"><i style="width:${cards.length?have/cards.length*100:0}%"></i></div><p class="small mute" style="margin-top:8px">Graue Fächer fehlen dir noch – antippen, um sie hinzuzufügen oder auf die Wunschliste zu setzen.</p></section>`;
+  }else{
+    let items=Object.values(b.src==='coll'?S.coll:S.wish);
+    if(!items.length){el.innerHTML=b.src==='coll'?emptyHint():'<p class="mute">Wunschliste ist leer.</p>';return}
+    const f={rainbow:(a,c)=>RAINBOW.indexOf(tkey(a))-RAINBOW.indexOf(tkey(c))||a.dex-c.dex||a.name.localeCompare(c.name),set:(a,c)=>a.set.localeCompare(c.set)||(parseInt(a.no)||0)-(parseInt(c.no)||0),dex:(a,c)=>a.dex-c.dex||a.name.localeCompare(c.name),val:(a,c)=>unit(c)-unit(a),name:(a,c)=>a.name.localeCompare(c.name)}[b.sort];
+    items.sort(f);
+    if(b.sort==='rainbow'){const used=[...new Set(items.map(tkey))];legend=`<div class="legend">${used.map(t=>`<span style="background:${TC[t][0]}">${TC[t][1]} · ${items.filter(e=>tkey(e)===t).length}</span>`).join('')}</div>`;
+      let prev=null;items.forEach(e=>{const t=tkey(e);if(prev&&t!==prev&&items.filter(x=>tkey(x)===t).length>=cols){while(slots.length%cols)slots.push(null)}prev=t;slots.push({c:e,own:true,q:qtyOf(e),t})});
+    }else slots=items.map(e=>({c:e,own:true,q:qtyOf(e),t:tkey(e)}));
+  }
+  const pages=[];for(let i=0;i<slots.length;i+=per)pages.push(slots.slice(i,i+per));
+  el.innerHTML=head+legend+`<div class="pages" id="pages">${pages.map((pg,pi)=>`<div class="page"><h3><span>Seite ${pi+1}</span><span>${pi%2?'rechts':'links'}</span></h3><div class="slots" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${Array.from({length:per},(_,i)=>{const s=pg[i];if(!s||!s.c)return '<div class="slot"></div>';const c=s.c;return `<button class="slot ${s.own?'':'miss'}" data-open="${esc(c.l)}|${esc(c.id)}" aria-label="${esc(c.name)}">${c.img?`<img loading="lazy" src="${esc(img(c.img))}" alt="">`:`<div class="ph" style="height:100%">${esc(c.name)}</div>`}${s.t&&b.sort==='rainbow'&&b.src!=='set'?`<span class="stripe" style="background:${TC[s.t][0]}"></span>`:''}${s.q>1?`<span class="q">${s.q}×</span>`:''}${b.src==='set'?`<span class="no">#${esc(c.no)}</span>`:''}</button>`}).join('')}</div></div>`).join('')}</div>
+  <div class="pnav"><button class="btn" id="pp" aria-label="Vorherige Seite">←</button><span class="small mute">${pages.length} Seiten · ${slots.filter(Boolean).length} Karten</span><button class="btn" id="pn" aria-label="Nächste Seite">→</button></div>`;
+  const pe=$('#pages'),go=d=>{const w=(pe.firstElementChild?.offsetWidth||300)+16;pe.scrollBy({left:d*w,behavior:'smooth'})};$('#pp').onclick=()=>go(-1);$('#pn').onclick=()=>go(1);
+}
+
+/* ================= TRENDS ================= */
+let TR={set:'',l:''};
+function vTrend(){return `<section class="box"><h2>Was gerade gefragt ist</h2><p class="small mute">Cardmarket veröffentlicht keine Verkaufszahlen. Als Hinweis auf Nachfrage zeigt die App, wie stark der aktuelle Trendpreis vom 30-Tage-Schnitt abweicht – steigende Preise heißen meist: wird viel gekauft.</p>
+  <label class="small mute" style="display:flex;flex-direction:column;gap:4px;margin-top:10px">Set<select id="tset"><option>Lädt…</option></select></label></section><div id="tbody"></div>`}
+async function fillTrend(){
+  const l=S.lang,sel=$('#tset'),el=$('#tbody');if(!sel)return;
+  let sets;try{sets=[...(await get(l,'sets'))].reverse().filter(s=>(s.cardCount?.total||0)>0)}catch(e){el.innerHTML='<p class="mute">Offline.</p>';return}
+  if(!TR.set||TR.l!==l){TR.set=sets[0]?.id;TR.l=l}
+  sel.innerHTML=sets.slice(0,100).map(s=>`<option value="${esc(s.id)}" ${s.id===TR.set?'selected':''}>${esc(s.name)}</option>`).join('');
+  const s=await get(l,'sets/'+enc(TR.set));const cards=s.cards||[];const full=[];let done=0;const want=TR.set;
+  const bar=()=>{if($('#tbody')&&want===TR.set)el.innerHTML=`<p class="mute">Lade Preise für ${cards.length} Karten… ${done}/${cards.length}</p><div class="bar"><i style="width:${cards.length?done/cards.length*100:0}%"></i></div>`};bar();
+  await pool(cards,6,async c=>{try{const f=await card(l,c.id);const p=f.pricing?.cardmarket;const t=p?.trend??p?.['trend-holo'];if(t!=null)full.push({l,id:f.id,name:f.name,no:f.localId,img:f.image,t,a:p.avg30??p['avg30-holo']})}catch(_){}done++;if(done%8===0)bar()});
+  if(want!==TR.set||!$('#tbody'))return;
+  if(!full.length){el.innerHTML=`<p class="mute">Für dieses Set liegen keine Cardmarket-Preise vor${l==='ja'?' (die japanische Preisdatei ist noch leer oder deckt dieses Set nicht ab)':''}.</p>`;return}
+  const mv=full.filter(x=>x.a>0&&x.t>=1).map(x=>({...x,d:(x.t-x.a)/x.a*100}));
+  const up=[...mv].sort((a,b)=>b.d-a.d).filter(x=>x.d>0).slice(0,10),down=[...mv].sort((a,b)=>a.d-b.d).filter(x=>x.d<0).slice(0,10),top=[...full].sort((a,b)=>b.t-a.t).slice(0,10);
+  const li=(x,showD)=>`<button class="rowi" data-open="${esc(x.l)}|${esc(x.id)}">${x.img?`<img loading="lazy" src="${esc(img(x.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(x.name)}</b><span class="small mute">#${esc(x.no)} · Ø30: ${eur(x.a)}</span></div><div class="v">${eur(x.t)}${showD?`<br><span class="pct ${x.d>=0?'up':'down'}">${pctf(x.d)}</span>`:''}</div></button>`;
+  el.innerHTML=`<div class="tr">
+   <section class="box"><h2 class="up">▲ Steigt gerade</h2><div class="rows">${up.map(x=>li(x,1)).join('')||'<p class="mute">Nichts Auffälliges.</p>'}</div></section>
+   <section class="box"><h2>Teuerste im Set</h2><div class="rows">${top.map(x=>li(x,0)).join('')}</div></section>
+   <section class="box"><h2 class="down">▼ Fällt gerade</h2><div class="rows">${down.map(x=>li(x,1)).join('')||'<p class="mute">Nichts Auffälliges.</p>'}</div></section></div>
+   <p class="small mute">Nur Karten ab 1 € Trendpreis, damit Cent-Karten die Liste nicht verzerren.</p>`;
+}
+
+/* ================= Rendern & Ereignisse ================= */
+const VIEWS={start:vStart,search:vSearch,scan:vScan,coll:vColl,binder:vBinder,trend:vTrend};
+function render(){
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
+  document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===S.lang));
+  app.innerHTML=VIEWS[S.view]();
+  if(S.view==='search')fillSearch();if(S.view==='binder')fillBinder();if(S.view==='trend')fillTrend();
+  drawCharts();
+}
+function go(v){S.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();scrollTo(0,0)}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b){if(b.dataset.v==='search'&&S.view==='search'){SR={tab:'sets',q:'',serie:null,set:null,page:1,dex:null}}go(b.dataset.v)}};
+$('#lang').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.lang=b.dataset.l;SR={...SR,set:null,page:1,dex:null};save();render()};
+document.addEventListener('click',e=>{
+  const t=e.target;
+  const o=t.closest('[data-open]');if(o){const [l,...r]=o.dataset.open.split('|');openCard(l,r.join('|'));return}
+  if(t.closest('[data-close]')||t.id==='sheet'){closeSheet();return}
+  const g=t.closest('[data-go]');if(g){const v=g.dataset.go;
+    if(v==='dex'||v==='cal'){SR={tab:v,q:'',serie:null,set:null,page:1,dex:null};go('search');return}
+    if(v==='wishl'){S.cview='wish';go('coll');return}
+    if(g.dataset.cv2){S.cview=g.dataset.cv2;S.csort='alarm'}go(v);return}
+  const tb=t.closest('[data-tab]');if(tb){SR={tab:tb.dataset.tab,q:'',serie:null,set:null,page:1,dex:null};render();return}
+  const tg=t.closest('[data-tog]');if(tg){const [l,id,v]=tg.dataset.tog.split('|');toggleVar(l,id,v);return}
+  const se=t.closest('[data-serie]');if(se){SR={...SR,serie:se.dataset.serie,set:null,q:''};render();scrollTo(0,0);return}
+  const st=t.closest('[data-set]');if(st){SR={...SR,set:st.dataset.set};SP={sort:'num',dir:1,f:'all',q:''};render();scrollTo(0,0);return}
+  const so=t.closest('[data-sort]');if(so){const v=so.dataset.sort;SP.dir=SP.sort===v?-SP.dir:(v==='price'?-1:1);SP.sort=v;document.querySelectorAll('[data-sort]').forEach(b=>{b.classList.toggle('on',b.dataset.sort===SP.sort);b.textContent=b.textContent.replace(/ [↑↓]$/,'')+(b.dataset.sort===SP.sort?(SP.dir>0?' ↑':' ↓'):'')});get(S.lang,'sets/'+enc(SR.set)).then(s=>drawSet(S.lang,s,s.cards||[]));return}
+  const fi=t.closest('[data-filt]');if(fi){SP.f=fi.dataset.filt;document.querySelectorAll('[data-filt]').forEach(b=>b.classList.toggle('on',b.dataset.filt===SP.f));get(S.lang,'sets/'+enc(SR.set)).then(s=>drawSet(S.lang,s,s.cards||[]));return}
+  if(t.id==='clr'){SR={tab:'sets',q:'',serie:null,set:null,page:1,dex:null};render();return}
+  const cl=t.closest('[data-cal]');if(cl){const [l,...r]=cl.dataset.cal.split('|');S.lang=l;save();SR={tab:'sets',q:'',serie:null,set:r.join('|'),page:1,dex:null};render();scrollTo(0,0);return}
+  const dx=t.closest('[data-dex]');if(dx){SR={tab:'sets',q:'',serie:null,set:null,page:1,dex:+dx.dataset.dex};render();scrollTo(0,0);return}
+  const cv=t.closest('[data-cv]');if(cv){S.cview=cv.dataset.cv;render();return}
+  if(t.id==='back'){if(SR.dex)SR={...SR,dex:null,tab:'dex'};else if(SR.set)SR={...SR,set:null};else SR={...SR,serie:null};render();scrollTo(0,0);return}
+  if(t.id==='more'){SR.page++;fillSearch();scrollTo(0,0);return}
+  if(t.id==='prevp'){SR.page=Math.max(1,SR.page-1);fillSearch();return}
+  if(t.id==='doRef'||t.id==='doRef2'){refresh(true);return}
+  if(t.id==='exp'){const data=JSON.stringify({app:'kartenwerk',v:2,date:today(),coll:S.coll,wish:S.wish,vh:S.vh});const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=`vitez-vault-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();toast('Backup erstellt');return}
+});
+document.addEventListener('submit',e=>{e.preventDefault();
+  if(e.target.id==='sf'){SR={...SR,q:$('#sq').value.trim(),serie:null,set:null,page:1,dex:null};render()}
+  if(e.target.id==='nf'){const v=$('#nno').value.trim(),m=v.match(/(\d{1,3})\s*(?:\/\s*(\d{1,3}))?/);const nm=$('#nna').value.trim();if(!m&&!nm){toast('Nummer oder Name eingeben');return}findCards(m?m[1]:'',m?m[2]||'':'',nm)}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='cam'&&t.files[0]){doScan(t.files[0]);t.value=''}
+  if(t.id==='imp'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='kartenwerk')throw 0;S.coll={...S.coll,...d.coll};S.wish={...S.wish,...d.wish};const m=new Map(S.vh.map(v=>[v[0],v]));(d.vh||[]).forEach(v=>m.has(v[0])||m.set(v[0],v));S.vh=[...m.values()].sort((a,b)=>a[0]<b[0]?-1:1);Object.values(S.coll).forEach(e=>{ownOf(e)});save();toast(`Importiert: ${Object.keys(d.coll||{}).length} Karten in der Sammlung, ${Object.keys(d.wish||{}).length} auf der Wunschliste – lade Bilder und Preise…`);go('start');refresh(true)}).catch(()=>toast('Das ist keine gültige Backup-Datei'))}
+  if(t.id==='cs'){S.csort=t.value;render()}
+  if(t.id==='bs'){S.binder.src=t.value;save();render()}
+  if(t.id==='bo'){S.binder.sort=t.value;save();fillBinder()}
+  if(t.id==='bg'){S.binder.grid=t.value;save();fillBinder()}
+  if(t.id==='bset'){S.binder.set=t.value;save();fillBinder()}
+  if(t.id==='tset'){TR.set=t.value;fillTrend()}
+  if(t.id==='al'){render()}
+});
+document.addEventListener('input',e=>{if(e.target.id==='spq'){SP.q=e.target.value;get(S.lang,'sets/'+enc(SR.set)).then(s=>drawSet(S.lang,s,s.cards||[]));return}if(e.target.id==='cq'){S.cq=e.target.value;const pos=e.target.selectionStart;render();const i=$('#cq');i.focus();i.setSelectionRange(pos,pos)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(S.view==='binder'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){const b=$(e.key==='ArrowRight'?'#pn':'#pp');b&&b.click()}});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS[v]&&v!==S.view)go(v)});
+
+const h0=location.hash.slice(1);if(VIEWS[h0])S.view=h0;
+render();
+if(Object.keys(S.coll).length||Object.keys(S.wish).length)refresh(false);
+}
+</script>
+</body>
+</html>

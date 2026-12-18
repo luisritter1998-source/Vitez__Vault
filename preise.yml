@@ -1,0 +1,38 @@
+name: Japanische Cardmarket-Preise
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # täglich ca. 6:17 Uhr deutscher Zeit
+  workflow_dispatch:        # zusätzlich per Knopf "Run workflow" startbar
+
+permissions:
+  contents: write
+
+jobs:
+  preise:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cardmarket-Preisliste (Pokémon) laden
+        run: curl -fsSL --retry 3 -o /tmp/price_guide_6.json https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_6.json
+
+      - name: Japanische Kartendaten (TCGdex) laden
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/tcgdex/cards-database.git /tmp/cards-database
+          cd /tmp/cards-database && git sparse-checkout set data-asia
+
+      - name: Preisdatei bauen
+        run: node scripts/build-jp-prices.mjs /tmp/cards-database/data-asia /tmp/price_guide_6.json data/jp-prices.json
+
+      - name: Speichern
+        run: |
+          git config user.name "preis-bot"
+          git config user.email "preis-bot@users.noreply.github.com"
+          git add data/jp-prices.json
+          git diff --cached --quiet || git commit -m "Japanische Preise $(date -u +%F)"
+          git push
