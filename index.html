@@ -258,6 +258,18 @@ const ICON={bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 /* ================= Daten: TCGdex live + japanische Preise ================= */
 const mem=new Map();
 function get(l,p){const u=`https://api.tcgdex.net/v2/${l}/${p}`;if(mem.has(u))return mem.get(u);const pr=fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});mem.set(u,pr);pr.catch(()=>mem.delete(u));return pr}
+let ENSETS={},ENSER={};
+get('en','sets').then(a=>a.forEach(s=>ENSETS[s.id]=s)).catch(()=>{});
+get('en','series').then(a=>a.forEach(s=>ENSER[s.id]=s)).catch(()=>{});
+const setLogo=s=>s.logo||ENSETS[s.id]?.logo||'';
+const serLogo=s=>s.logo||ENSER[s.id]?.logo||'';
+/* Karten ohne Bild: Bild aus einer anderen Sprachversion nachladen */
+function fillImgs(){const els=[...document.querySelectorAll('[data-fill]')].slice(0,80);els.forEach(x=>x.removeAttribute('data-fill'));
+  pool(els,4,async x=>{const [l,...r]=x.dataset.fid.split('|');try{const c=await card(l,r.join('|'));if(c.image&&x.isConnected){const i=new Image();i.loading='lazy';i.alt=c.name;i.src=img(c.image);x.replaceWith(i)}}catch(_){}})}
+let IMGMAP={};
+fetch('data/imgmap.json').then(r=>r.ok?r.json():null).then(j=>{if(j){IMGMAP=j;render()}}).catch(()=>{});
+/* Zweite Bildquelle (images.pokemontcg.io) für internationale Karten */
+function altImg(l,id){if(!id||l==='ja')return '';const sid=setIdOf(id),p=IMGMAP[sid];if(!p)return '';let n=id.slice(sid.length+1);if(/^\d+$/.test(n))n=String(+n);return `https://images.pokemontcg.io/${p}/${n}.png`}
 let NAMES=null;
 fetch('data/names.json').then(r=>r.ok?r.json():null).then(j=>{if(j){NAMES=j;render()}}).catch(()=>{});
 /* Englischer Name für japanische Karten: Pokémon-Name per Pokédex-Nummer übersetzen */
@@ -284,7 +296,7 @@ async function pool(items,n,fn){let i=0;const run=async()=>{while(i<items.length
 async function setsMap(l){const a=await get(l,'sets');return Object.fromEntries(a.map(s=>[s.id,s]))}
 const setIdOf=id=>id.slice(0,id.lastIndexOf('-'));
 const imgTag=(base,name,q,alt)=>{const s=base?img(base,q):(alt||'');return s?`<img loading="lazy" src="${esc(s)}" alt="${esc(name)}" data-alt="${base&&alt?esc(alt):''}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.outerHTML='<div class=ph>'+this.alt.replace(/[<>&]/g,'')+'</div>'}">`:`<div class="ph">${esc(name)}</div>`};
-const eImg=(e,q)=>imgTag(e.img,showName(e),q,e.alt);
+const eImg=(e,q)=>imgTag(e.img,showName(e),q,e.alt||altImg(e.l,e.id));
 
 /* ================= Typen & Farben ================= */
 const TY={Grass:'grass',Pflanze:'grass','草':'grass',Fire:'fire',Feuer:'fire','炎':'fire',Water:'water',Wasser:'water','水':'water',Lightning:'light',Elektro:'light','雷':'light',Psychic:'psy',Psycho:'psy','超':'psy',Fighting:'fight',Kampf:'fight','闘':'fight',Darkness:'dark',Finsternis:'dark','悪':'dark',Metal:'metal',Metall:'metal','鋼':'metal',Dragon:'dragon',Drache:'dragon','竜':'dragon',Fairy:'fairy',Fee:'fairy','フェアリー':'fairy',Colorless:'col',Farblos:'col','無色':'col'};
@@ -337,7 +349,7 @@ function drawCharts(){document.querySelectorAll('svg.ch').forEach(svg=>{
 const ro=new ResizeObserver(()=>drawCharts());ro.observe(app);
 
 /* ================= Bausteine ================= */
-function tile(l,c){const k=l+':'+c.id,o=S.coll[k],w=S.wish[k];return `<button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(c.image,c.name)}${o?`<span class="own">${qtyOf(o)}×</span>`:''}${w?'<span class="wsh">♥</span>':''}<div class="n">${esc(c.localId?('#'+c.localId+' '):'')}${esc(showName({...c,l}))}</div></button>`}
+function tile(l,c){const k=l+':'+c.id,o=S.coll[k],w=S.wish[k];return `<button class="ci" data-open="${esc(l)}|${esc(c.id)}">${c.image||altImg(l,c.id)?imgTag(c.image,c.name,'low',altImg(l,c.id)):`<div class="ph" data-fill="1" data-fid="${esc(l)}|${esc(c.id)}">${esc(c.name)}</div>`}${o?`<span class="own">${qtyOf(o)}×</span>`:''}${w?'<span class="wsh">♥</span>':''}<div class="n">${esc(c.localId?('#'+c.localId+' '):'')}${esc(showName({...c,l}))}</div></button>`}
 function rowItem(e){
   const p=unit(e),h=e.h||[];let d='';if(h.length>1&&!(e.grade&&+e.grade.val)){const a=h[h.length-2][1],b=h[h.length-1][1];if(a)d=`<span class="small ${b>=a?'up':'down'}">${pctf((b-a)/a*100)}</span>`}
   const hit=alarmHit(e);
@@ -378,7 +390,7 @@ function vStart(){
     <div class="btns"><button class="btn" id="exp">Backup exportieren</button><label class="btn" style="display:inline-flex;align-items:center">Backup importieren<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
     <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px"><b>Neu anfangen</b><p class="small mute" style="margin:4px 0 10px">Löscht Sammlung, Wunschliste und Wertverlauf auf diesem Gerät. Exportiere vorher ein Backup, falls du die Daten noch brauchst.</p>
     <button class="btn r" id="wipe">Alles löschen</button></div></section>
-  <p class="small mute" style="text-align:center;margin:6px 0 0">Vitez Vault · Version 6</p>
+  <p class="small mute" style="text-align:center;margin:6px 0 0">Vitez Vault · Version 8</p>
   ${inst?`<section class="box"><h2>Als App aufs iPhone</h2><p class="small">In Safari unten auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>. Danach startet Vitez Vault im Vollbild wie eine normale App.</p></section>`:''}`;
 }
 
@@ -401,17 +413,18 @@ async function fillSearch(){
       el.innerHTML=`<button class="btn" id="clr" style="margin-bottom:12px">← Alle Serien</button>`+(SR.page>1?`<button class="btn" id="prevp" style="margin:0 0 12px 8px">← Vorherige Seite</button>`:'')+(sets.length?`<h2 class="hd">Sets</h2><div class="sets" style="margin-bottom:18px">${sets.slice(0,12).map(setTile).join('')}</div>`:'')+`<h2 class="hd">Karten</h2>`+(r.length?`<div class="cards">${r.map(c=>tile(l,c)).join('')}</div>${r.length===per?`<button class="btn more" id="more">Weitere laden</button>`:''}`:'<p class="mute">Nichts gefunden. Tipp: In DE deutsche Namen („Glurak“), in EN englische („Charizard“), in JA japanische („リザードン“).</p>');return}
     if(SR.dex){const r=await get(l,`cards?dexId=eq:${SR.dex}`);
       el.innerHTML=`<div class="crumb"><button class="btn" id="back">← Zurück</button><h2 style="font-size:21px">Pokédex #${SR.dex}</h2><span class="small mute">${r.length} Karten</span></div>`+(r.length?`<div class="cards">${r.map(c=>tile(l,c)).join('')}</div>`:'<p class="mute">Keine Karten in dieser Sprache.</p>');return}
-    if(SR.serie){const s=await get(l,'series/'+enc(SR.serie));const sets=[...(s.sets||[])].reverse();
-      el.innerHTML=`<div class="crumb"><button class="btn" id="back">← Alle Serien</button>${s.logo?`<img src="${esc(logo(s.logo))}" alt="" onerror="this.remove()">`:''}<div><h2 style="font-size:22px">${esc(s.name)}</h2><span class="small mute">${sets.length} Sets</span></div></div><div class="sets">${sets.map(setTile).join('')}</div>`;return}
+    if(SR.serie){await get('en','sets').catch(()=>0);const s=await get(l,'series/'+enc(SR.serie));const sets=[...(s.sets||[])].reverse();
+      el.innerHTML=`<div class="crumb"><button class="btn" id="back">← Alle Serien</button>${serLogo(s)?`<img src="${esc(logo(serLogo(s)))}" alt="" onerror="this.remove()">`:''}<div><h2 style="font-size:22px">${esc(s.name)}</h2><span class="small mute">${sets.length} Sets</span></div></div><div class="sets">${sets.map(setTile).join('')}</div>`;return}
     /* Startansicht: alle Serien, neueste zuerst */
+    await get('en','series').then(a=>a.forEach(s=>ENSER[s.id]=s)).catch(()=>0);
     const ser=[...(await get(l,'series'))].reverse();
-    el.innerHTML=`<h2 class="hd">${{de:'Deutsche',en:'Englische',ja:'Japanische'}[l]} Karten</h2><p class="small mute" style="margin:-4px 0 14px">${ser.length} Serien – wähle eine Serie, um ihre Sets zu sehen.</p><div class="series" id="serl">${ser.map(s=>`<button class="serie" data-serie="${esc(s.id)}"><div class="lg">${s.logo?`<img loading="lazy" src="${esc(logo(s.logo))}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.closest('button').dataset.n}))">`:`<b>${esc(s.name)}</b>`}</div><div class="si"><div><b>${esc(s.name)}</b><span class="small mute" data-sc="${esc(s.id)}">&nbsp;</span></div><span class="ar">›</span></div></button>`).join('')}</div>`;
+    el.innerHTML=`<h2 class="hd">${{de:'Deutsche',en:'Englische',ja:'Japanische'}[l]} Karten</h2><p class="small mute" style="margin:-4px 0 14px">${ser.length} Serien – wähle eine Serie, um ihre Sets zu sehen.</p><div class="series" id="serl">${ser.map(s=>`<button class="serie" data-serie="${esc(s.id)}"><div class="lg">${serLogo(s)?`<img loading="lazy" src="${esc(logo(serLogo(s)))}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.closest('button').dataset.n}))">`:`<b>${esc(s.name)}</b>`}</div><div class="si"><div><b>${esc(s.name)}</b><span class="small mute" data-sc="${esc(s.id)}">&nbsp;</span></div><span class="ar">›</span></div></button>`).join('')}</div>`;
     el.querySelectorAll('.serie').forEach((b,i)=>b.dataset.n=ser[i].name);
     pool(ser,6,async s=>{try{const d=await get(l,'series/'+enc(s.id));const n=(d.sets||[]).length;const sp=el.querySelector(`[data-sc="${CSS.escape(s.id)}"]`);if(sp)sp.textContent=`${n} Sets${d.releaseDate?' · ab '+yr(d.releaseDate):''}`}catch(_){}});
   }catch(e){el.innerHTML=`<p class="mute">Kartendaten konnten nicht geladen werden (${esc(e.message)}). Bist du online?</p>`}
 }
 function setTile(s){const l=S.lang;const own=Object.values(S.coll).filter(e=>e.l===l&&e.setId===s.id).length;const t=s.cardCount?.total||0;
-  return `<button class="set" data-set="${esc(s.id)}">${s.logo?`<img loading="lazy" src="${esc(logo(s.logo))}" alt="" onerror="this.remove()">`:''}<b>${esc(s.name)}</b><span class="small mute">${t?t+' Karten':''}${own?` · ${Math.round(own/Math.max(t,1)*100)} % komplett`:''}</span>${own?`<div class="bar pr"><i style="width:${t?Math.min(100,own/t*100):0}%"></i></div>`:''}</button>`}
+  return `<button class="set" data-set="${esc(s.id)}">${setLogo(s)?`<img loading="lazy" src="${esc(logo(setLogo(s)))}" alt="" onerror="this.remove()">`:''}<b>${esc(s.name)}</b><span class="small mute">${t?t+' Karten':''}${own?` · ${Math.round(own/Math.max(t,1)*100)} % komplett`:''}</span>${own?`<div class="bar pr"><i style="width:${t?Math.min(100,own/t*100):0}%"></i></div>`:''}</button>`}
 
 /* Set-Seite wie ein Katalog: Kopf mit Werten, Sortierung, Preis unter jeder Karte, Varianten zum Abhaken */
 const FULL={};   // geladene Kartendetails je "l:id"
@@ -419,7 +432,7 @@ async function fillSet(el){
   const l=S.lang,sid=SR.set;
   const s=await get(l,'sets/'+enc(sid));const cards=s.cards||[];
   el.innerHTML=`<div class="shead">
-     <div class="slogo">${s.logo?`<img src="${esc(logo(s.logo))}" alt="" onerror="this.remove()">`:''}</div>
+     <div class="slogo">${setLogo(s)?`<img src="${esc(logo(setLogo(s)))}" alt="" onerror="this.remove()">`:''}</div>
      <div class="stitle"><span class="small mute">${esc(s.serie?.name||'')}</span><h2>${esc(s.name)}</h2><button class="btn" id="back" style="margin-top:8px;min-height:38px;padding:6px 12px">← Zurück</button></div>
      <div class="sstats">
        <div><span>Erschienen</span><b>${esc(dlong(s.releaseDate))||'–'}</b></div>
@@ -456,7 +469,7 @@ function drawSet(l,s,cards){
   g.innerHTML=list.length?list.map(({c,f,p,e})=>{
     const vars=f&&!f._err?Object.entries(f.variants||{}).filter(x=>x[1]).map(x=>x[0]):[];
     const own=e?ownOf(e):{};
-    return `<div class="sc ${e?'has':''}"><button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(f?.image||c.image,c.name,'low',e?.alt)}${e&&qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}${S.wish[l+':'+c.id]?'<span class="wsh">♥</span>':''}</button>
+    return `<div class="sc ${e?'has':''}"><button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(f?.image||c.image,c.name,'low',e?.alt||altImg(l,c.id))}${e&&qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}${S.wish[l+':'+c.id]?'<span class="wsh">♥</span>':''}</button>
       <div class="sr"><b>${esc(showName(f&&!f._err?{...f,l}:{...c,l}))}</b><span class="pg">${p==null?(f?'–':'…'):eur(p)}</span></div>
       <div class="sr2"><span class="mute">#${esc(c.localId)}</span>${f?.rarity?`<span class="rd" title="${esc(f.rarity)}">${'◆'.repeat(Math.min(3,Math.max(1,Math.ceil(RAR(f.rarity)/3))))}</span>`:''}</div>
       <div class="vsq">${vars.map(v=>`<button class="sq ${own[v]>0?'on':''}" style="--c:${VC[v]||'#888'}" data-tog="${esc(l)}|${esc(c.id)}|${esc(v)}" aria-label="${esc(VAR[v]||v)}: ${own[v]>0?'besitze ich':'besitze ich nicht'}" aria-pressed="${own[v]>0}">${own[v]>0?'✓':''}</button>`).join('')}</div></div>`}).join(''):'<p class="mute">Keine Karten für diese Auswahl.</p>';
@@ -480,7 +493,7 @@ async function fillCal(el){
   if(!out.length){el.innerHTML='<p class="mute">Offline – Release-Daten konnten nicht geladen werden.</p>';return}
   const t=today(),soon=out.filter(x=>x.date>t).sort((a,b)=>a.date<b.date?-1:1),past=out.filter(x=>x.date<=t).sort((a,b)=>a.date<b.date?1:-1);
   const flag={de:'DE',en:'EN',ja:'JA'};
-  const it=x=>{const [y,m,d]=x.date.split('-');return `<button class="it ${x.date>t?'soon':''}" data-cal="${esc(x.l)}|${esc(x.id)}"><div class="d">${d}.${m}.<br><span class="small mute">${y}</span></div><div><b>${esc(x.name)}</b><div class="small mute"><span class="tag">${flag[x.l]}</span>${x.n?x.n+' Karten':''}</div></div>${x.logo?`<img loading="lazy" src="${esc(logo(x.logo))}" alt="" onerror="this.remove()">`:'<span></span>'}</button>`};
+  const it=x=>{const [y,m,d]=x.date.split('-');return `<button class="it ${x.date>t?'soon':''}" data-cal="${esc(x.l)}|${esc(x.id)}"><div class="d">${d}.${m}.<br><span class="small mute">${y}</span></div><div><b>${esc(x.name)}</b><div class="small mute"><span class="tag">${flag[x.l]}</span>${x.n?x.n+' Karten':''}</div></div>${x.logo||ENSETS[x.id]?.logo?`<img loading="lazy" src="${esc(logo(x.logo||ENSETS[x.id].logo))}" alt="" onerror="this.remove()">`:'<span></span>'}</button>`};
   el.innerHTML=(soon.length?`<h2 style="font-size:19px;margin-bottom:10px">Demnächst</h2><div class="cal" style="margin-bottom:18px">${soon.map(it).join('')}</div>`:'')+`<h2 style="font-size:19px;margin-bottom:10px">Zuletzt erschienen</h2><div class="cal">${past.slice(0,30).map(it).join('')}</div><p class="small mute" style="margin-top:12px">Die Datenbank nimmt neue Sets meist kurz vor oder zum Release auf – weit angekündigte Sets erscheinen hier erst dann.</p>`;
 }
 
@@ -507,7 +520,7 @@ async function openCard(l,id){
   const hPts=(e?.h||w?.h||[]).map(x=>[dfmt(x[0]),x[1]]);
   const GC=LS.get('gc',{}),gc=GC[k]||{};
   inn.innerHTML=`<button class="x" data-close aria-label="Schließen">×</button>
-  <div class="det"><div class="pic">${c.image||(e||w)?.alt?imgTag(c.image,c.name,'high',(e||w)?.alt):`<div class="ph" style="aspect-ratio:245/337">${esc(c.name)}</div>`}</div>
+  <div class="det"><div class="pic">${c.image||(e||w)?.alt||altImg(l,id)?imgTag(c.image,c.name,'high',(e||w)?.alt||altImg(l,id)):`<div class="ph" style="aspect-ratio:245/337">${esc(c.name)}</div>`}</div>
   <div>
     <h2>${esc(enName({...c,l,en:(e||w)?.en})||c.name)}</h2>${enName({...c,l,en:(e||w)?.en})?`<div class="mute" style="margin:-2px 0 6px">${esc(c.name)}</div>`:''}
     <div class="small mute">${esc(c.set?.name||'')} · #${esc(c.localId)}${sn.tot?'/'+esc(sn.tot):''} · ${esc(l.toUpperCase())}${c.rarity?' · '+esc(c.rarity):''}${c.illustrator?' · Illus. '+esc(c.illustrator):''}</div>
@@ -653,7 +666,7 @@ async function fillBinder(){
     }else slots=items.map(e=>({c:e,own:true,q:qtyOf(e),t:tkey(e)}));
   }
   const pages=[];for(let i=0;i<slots.length;i+=per)pages.push(slots.slice(i,i+per));
-  el.innerHTML=head+legend+`<div class="pages" id="pages">${pages.map((pg,pi)=>`<div class="page"><h3><span>Seite ${pi+1}</span><span>${pi%2?'rechts':'links'}</span></h3><div class="slots" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${Array.from({length:per},(_,i)=>{const s=pg[i];if(!s||!s.c)return '<div class="slot"></div>';const c=s.c;return `<button class="slot ${s.own?'':'miss'}" data-open="${esc(c.l)}|${esc(c.id)}" aria-label="${esc(c.name)}">${c.img||c.alt?imgTag(c.img,showName(c),'low',c.alt):`<div class="ph" style="height:100%">${esc(c.name)}</div>`}${s.t&&b.sort==='rainbow'&&b.src!=='set'?`<span class="stripe" style="background:${TC[s.t][0]}"></span>`:''}${s.q>1?`<span class="q">${s.q}×</span>`:''}${b.src==='set'?`<span class="no">#${esc(c.no)}</span>`:''}</button>`}).join('')}</div></div>`).join('')}</div>
+  el.innerHTML=head+legend+`<div class="pages" id="pages">${pages.map((pg,pi)=>`<div class="page"><h3><span>Seite ${pi+1}</span><span>${pi%2?'rechts':'links'}</span></h3><div class="slots" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${Array.from({length:per},(_,i)=>{const s=pg[i];if(!s||!s.c)return '<div class="slot"></div>';const c=s.c;return `<button class="slot ${s.own?'':'miss'}" data-open="${esc(c.l)}|${esc(c.id)}" aria-label="${esc(c.name)}">${c.img||c.alt||altImg(c.l,c.id)?imgTag(c.img,showName(c),'low',c.alt||altImg(c.l,c.id)):`<div class="ph" style="height:100%">${esc(c.name)}</div>`}${s.t&&b.sort==='rainbow'&&b.src!=='set'?`<span class="stripe" style="background:${TC[s.t][0]}"></span>`:''}${s.q>1?`<span class="q">${s.q}×</span>`:''}${b.src==='set'?`<span class="no">#${esc(c.no)}</span>`:''}</button>`}).join('')}</div></div>`).join('')}</div>
   <div class="pnav"><button class="btn" id="pp" aria-label="Vorherige Seite">←</button><span class="small mute">${pages.length} Seiten · ${slots.filter(Boolean).length} Karten</span><button class="btn" id="pn" aria-label="Nächste Seite">→</button></div>`;
   const pe=$('#pages'),go=d=>{const w=(pe.firstElementChild?.offsetWidth||300)+16;pe.scrollBy({left:d*w,behavior:'smooth'})};$('#pp').onclick=()=>go(-1);$('#pn').onclick=()=>go(1);
 }
@@ -674,7 +687,7 @@ async function fillTrend(){
   if(!full.length){el.innerHTML=`<p class="mute">Für dieses Set liegen keine Cardmarket-Preise vor${l==='ja'?' (die japanische Preisdatei ist noch leer oder deckt dieses Set nicht ab)':''}.</p>`;return}
   const mv=full.filter(x=>x.a>0&&x.t>=1).map(x=>({...x,d:(x.t-x.a)/x.a*100}));
   const up=[...mv].sort((a,b)=>b.d-a.d).filter(x=>x.d>0).slice(0,10),down=[...mv].sort((a,b)=>a.d-b.d).filter(x=>x.d<0).slice(0,10),top=[...full].sort((a,b)=>b.t-a.t).slice(0,10);
-  const li=(x,showD)=>`<button class="rowi" data-open="${esc(x.l)}|${esc(x.id)}">${x.img?`<img loading="lazy" src="${esc(img(x.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(x.name)}</b><span class="small mute">#${esc(x.no)} · Ø30: ${eur(x.a)}</span></div><div class="v">${eur(x.t)}${showD?`<br><span class="pct ${x.d>=0?'up':'down'}">${pctf(x.d)}</span>`:''}</div></button>`;
+  const li=(x,showD)=>`<button class="rowi" data-open="${esc(x.l)}|${esc(x.id)}">${imgTag(x.img,x.name,'low',altImg(x.l,x.id))}<div class="t"><b>${esc(x.name)}</b><span class="small mute">#${esc(x.no)} · Ø30: ${eur(x.a)}</span></div><div class="v">${eur(x.t)}${showD?`<br><span class="pct ${x.d>=0?'up':'down'}">${pctf(x.d)}</span>`:''}</div></button>`;
   el.innerHTML=`<div class="tr">
    <section class="box"><h2 class="up">▲ Steigt gerade</h2><div class="rows">${up.map(x=>li(x,1)).join('')||'<p class="mute">Nichts Auffälliges.</p>'}</div></section>
    <section class="box"><h2>Teuerste im Set</h2><div class="rows">${top.map(x=>li(x,0)).join('')}</div></section>
@@ -688,7 +701,7 @@ function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===S.lang));
   app.innerHTML=VIEWS[S.view]();
-  if(S.view==='search')fillSearch();if(S.view==='binder')fillBinder();if(S.view==='trend')fillTrend();
+  if(S.view==='search')fillSearch().then(fillImgs);if(S.view==='binder')fillBinder();if(S.view==='trend')fillTrend();
   drawCharts();
 }
 function go(v){S.view=v;if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();scrollTo(0,0)}
@@ -713,8 +726,8 @@ document.addEventListener('click',e=>{
   const dx=t.closest('[data-dex]');if(dx){SR={tab:'sets',q:'',serie:null,set:null,page:1,dex:+dx.dataset.dex};render();scrollTo(0,0);return}
   const cv=t.closest('[data-cv]');if(cv){S.cview=cv.dataset.cv;render();return}
   if(t.id==='back'){if(SR.dex)SR={...SR,dex:null,tab:'dex'};else if(SR.set)SR={...SR,set:null};else SR={...SR,serie:null};render();scrollTo(0,0);return}
-  if(t.id==='more'){SR.page++;fillSearch();scrollTo(0,0);return}
-  if(t.id==='prevp'){SR.page=Math.max(1,SR.page-1);fillSearch();return}
+  if(t.id==='more'){SR.page++;fillSearch().then(fillImgs);scrollTo(0,0);return}
+  if(t.id==='prevp'){SR.page=Math.max(1,SR.page-1);fillSearch().then(fillImgs);return}
   if(t.id==='doRef'||t.id==='doRef2'){refresh(true);return}
   if(t.id==='wipe'){if(t.dataset.ok!=='1'){t.dataset.ok='1';t.textContent='Wirklich alles löschen? Nochmal tippen';setTimeout(()=>{if(t.isConnected){t.dataset.ok='';t.textContent='Alles löschen'}},5000);return}
     S.coll={};S.wish={};S.vh=[];S.last='';try{localStorage.removeItem('kw_gc')}catch(_){}save();toast('Alles gelöscht – du kannst jetzt neu anfangen');render();return}
