@@ -258,11 +258,24 @@ const ICON={bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 /* ================= Daten: TCGdex live + japanische Preise ================= */
 const mem=new Map();
 function get(l,p){const u=`https://api.tcgdex.net/v2/${l}/${p}`;if(mem.has(u))return mem.get(u);const pr=fetch(u).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()});mem.set(u,pr);pr.catch(()=>mem.delete(u));return pr}
+let NAMES=null;
+fetch('data/names.json').then(r=>r.ok?r.json():null).then(j=>{if(j){NAMES=j;render()}}).catch(()=>{});
+/* Englischer Name für japanische Karten: Pokémon-Name per Pokédex-Nummer übersetzen */
+function enName(x){
+  if(!x)return '';if(x.en)return x.en;if((x.l||'')!=='ja'||!NAMES)return '';
+  let n=String(x.name||'');const ds=x.dexs&&x.dexs.length?x.dexs:(x.dexId||(x.dex&&x.dex<2000?[x.dex]:[]));
+  let hit=false;ds.forEach(d=>{const j=NAMES.ja[d-1],e=NAMES.en[d-1];if(j&&e&&n.includes(j)){n=n.replace(j,' '+e+' ');hit=true}});
+  if(!hit)return '';
+  return n.replace(/メガ/g,'Mega ').replace(/の/g,"'s ").replace(/\s+/g,' ').replace(/ (ex|EX|GX|V|VMAX|VSTAR)\b/,' $1').trim();
+}
+const showName=x=>{const e=enName(x);return e?e:x.name};
+const subName=x=>enName(x)?x.name:'';
 let jpP=null;
 function jpPrices(){if(!jpP)jpP=fetch('data/jp-prices.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);return jpP}
 async function card(l,id,fresh){
   if(fresh)mem.delete(`https://api.tcgdex.net/v2/${l}/cards/${enc(id)}`);
   const c=await get(l,'cards/'+enc(id));
+  if(!c.image){for(const ol of ['en','de','fr'].filter(x=>x!==l)){try{const o=await get(ol,'cards/'+enc(id));if(o.image){c.image=o.image;break}}catch(_){}}}
   if(l==='ja'&&!c.pricing?.cardmarket){const j=await jpPrices();const v=j?.cards?.[c.id];if(v){const o={updated:j.updated,unit:'EUR',jp:1};j.fields.forEach((f,i)=>{if(v[i]!=null)o[f]=v[i]});c.pricing={...(c.pricing||{}),cardmarket:o}}}
   return c}
 const img=(base,q='low')=>base?`${base}/${q}.webp`:'';
@@ -270,7 +283,8 @@ const logo=b=>b?b+'.webp':'';
 async function pool(items,n,fn){let i=0;const run=async()=>{while(i<items.length){const k=i++;await fn(items[k],k)}};await Promise.all(Array.from({length:Math.min(n,items.length)},run))}
 async function setsMap(l){const a=await get(l,'sets');return Object.fromEntries(a.map(s=>[s.id,s]))}
 const setIdOf=id=>id.slice(0,id.lastIndexOf('-'));
-const imgTag=(base,name,q)=>base?`<img loading="lazy" src="${esc(img(base,q))}" alt="${esc(name)}" onerror="this.outerHTML='<div class=ph>'+this.alt.replace(/[<>&]/g,'')+'</div>'">`:`<div class="ph">${esc(name)}</div>`;
+const imgTag=(base,name,q,alt)=>{const s=base?img(base,q):(alt||'');return s?`<img loading="lazy" src="${esc(s)}" alt="${esc(name)}" data-alt="${base&&alt?esc(alt):''}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.outerHTML='<div class=ph>'+this.alt.replace(/[<>&]/g,'')+'</div>'}">`:`<div class="ph">${esc(name)}</div>`};
+const eImg=(e,q)=>imgTag(e.img,showName(e),q,e.alt);
 
 /* ================= Typen & Farben ================= */
 const TY={Grass:'grass',Pflanze:'grass','草':'grass',Fire:'fire',Feuer:'fire','炎':'fire',Water:'water',Wasser:'water','水':'water',Lightning:'light',Elektro:'light','雷':'light',Psychic:'psy',Psycho:'psy','超':'psy',Fighting:'fight',Kampf:'fight','闘':'fight',Darkness:'dark',Finsternis:'dark','悪':'dark',Metal:'metal',Metall:'metal','鋼':'metal',Dragon:'dragon',Drache:'dragon','竜':'dragon',Fairy:'fairy',Fee:'fairy','フェアリー':'fairy',Colorless:'col',Farblos:'col','無色':'col'};
@@ -300,7 +314,7 @@ async function refresh(force){
   const all=[...Object.values(S.coll),...Object.values(S.wish)];
   busy=true;let done=0;jpP=null;
   const st=()=>{const el=$('#rst');if(el)el.innerHTML=`Aktualisiere Preise… ${done}/${all.length}<div class="bar" style="margin-top:6px"><i style="width:${all.length?done/all.length*100:100}%"></i></div>`};st();
-  await pool(all,4,async e=>{try{const c=await card(e.l,e.id,true);const keep={qty:e.qty,own:e.own,variant:e.variant,cond:e.cond,buy:e.buy,grade:e.grade,added:e.added,h:e.h,alarm:e.alarm,note:e.note};Object.assign(e,snap(c,e.l),keep);pushH(e)}catch(_){}done++;st()});
+  await pool(all,4,async e=>{try{const c=await card(e.l,e.id,true);const keep={qty:e.qty,own:e.own,variant:e.variant,cond:e.cond,buy:e.buy,grade:e.grade,added:e.added,h:e.h,alarm:e.alarm,note:e.note,alt:e.alt,en:e.en};Object.assign(e,snap(c,e.l),keep);pushH(e)}catch(_){}done++;st()});
   S.last=today();rec();save();busy=false;
   const hits=Object.values(S.wish).filter(alarmHit).length;
   toast(hits?`Preisalarm: ${hits} ${hits===1?'Karte ist':'Karten sind'} unter deinem Wunschpreis`:'Preise aktualisiert');render();
@@ -323,11 +337,11 @@ function drawCharts(){document.querySelectorAll('svg.ch').forEach(svg=>{
 const ro=new ResizeObserver(()=>drawCharts());ro.observe(app);
 
 /* ================= Bausteine ================= */
-function tile(l,c){const k=l+':'+c.id,o=S.coll[k],w=S.wish[k];return `<button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(c.image,c.name)}${o?`<span class="own">${qtyOf(o)}×</span>`:''}${w?'<span class="wsh">♥</span>':''}<div class="n">${esc(c.localId?('#'+c.localId+' '):'')}${esc(c.name)}</div></button>`}
+function tile(l,c){const k=l+':'+c.id,o=S.coll[k],w=S.wish[k];return `<button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(c.image,c.name)}${o?`<span class="own">${qtyOf(o)}×</span>`:''}${w?'<span class="wsh">♥</span>':''}<div class="n">${esc(c.localId?('#'+c.localId+' '):'')}${esc(showName({...c,l}))}</div></button>`}
 function rowItem(e){
   const p=unit(e),h=e.h||[];let d='';if(h.length>1&&!(e.grade&&+e.grade.val)){const a=h[h.length-2][1],b=h[h.length-1][1];if(a)d=`<span class="small ${b>=a?'up':'down'}">${pctf((b-a)/a*100)}</span>`}
   const hit=alarmHit(e);
-  return `<button class="rowi ${hit?'hit':''}" data-open="${esc(e.l)}|${esc(e.id)}">${e.img?`<img loading="lazy" src="${esc(img(e.img))}" alt="">`:'<div class="ph"></div>'}<div class="t"><b>${esc(e.name)}</b><span class="small mute">${esc(e.set)} · #${esc(e.no)}${e.tot?'/'+esc(e.tot):''} · ${esc(e.l.toUpperCase())}</span><div>${e.grade&&e.grade.co?`<span class="tag y">${esc(e.grade.co)} ${esc(e.grade.g)}</span>`:''}${S.coll[e.k]===e?Object.entries(ownOf(e)).filter(x=>x[1]>0&&x[0]!=='normal').map(x=>`<span class="tag" style="background:${VC[x[0]]||'#555'};color:#111">${esc(VAR[x[0]]||x[0])}${x[1]>1?' ×'+x[1]:''}</span>`).join(''):(e.variant&&e.variant!=='normal'?`<span class="tag">${esc(VAR[e.variant]||e.variant)}</span>`:'')}${e.cond&&S.coll[e.k]?`<span class="tag">${esc(e.cond)}</span>`:''}${e.note?`<span class="tag">${esc(e.note)}</span>`:''}${+e.alarm>0?`<span class="tag ${hit?'g':''}">Alarm ≤ ${esc(eur(+e.alarm))}</span>`:''}</div></div><div class="v">${qtyOf(e)>1?`<span class="small mute">${qtyOf(e)}× </span>`:''}${p?eur(p):'<span class="mute">kein Preis</span>'}<br>${d}</div></button>`}
+  return `<button class="rowi ${hit?'hit':''}" data-open="${esc(e.l)}|${esc(e.id)}">${eImg(e)}<div class="t"><b>${esc(showName(e))}</b>${subName(e)?`<span class="small mute" style="display:block">${esc(subName(e))}</span>`:''}<span class="small mute">${esc(e.set)} · #${esc(e.no)}${e.tot?'/'+esc(e.tot):''} · ${esc(e.l.toUpperCase())}</span><div>${e.grade&&e.grade.co?`<span class="tag y">${esc(e.grade.co)} ${esc(e.grade.g)}</span>`:''}${S.coll[e.k]===e?Object.entries(ownOf(e)).filter(x=>x[1]>0&&x[0]!=='normal').map(x=>`<span class="tag" style="background:${VC[x[0]]||'#555'};color:#111">${esc(VAR[x[0]]||x[0])}${x[1]>1?' ×'+x[1]:''}</span>`).join(''):(e.variant&&e.variant!=='normal'?`<span class="tag">${esc(VAR[e.variant]||e.variant)}</span>`:'')}${e.cond&&S.coll[e.k]?`<span class="tag">${esc(e.cond)}</span>`:''}${e.note?`<span class="tag">${esc(e.note)}</span>`:''}${+e.alarm>0?`<span class="tag ${hit?'g':''}">Alarm ≤ ${esc(eur(+e.alarm))}</span>`:''}</div></div><div class="v">${qtyOf(e)>1?`<span class="small mute">${qtyOf(e)}× </span>`:''}${p?eur(p):'<span class="mute">kein Preis</span>'}<br>${d}</div></button>`}
 function emptyHint(){return `<p class="mute">Noch keine Karten. Scanne eine Karte oder füge sie über die Suche hinzu.</p><div class="btns"><button class="btn p" data-go="scan">Karte scannen</button><button class="btn" data-go="search">Karten suchen</button></div>`}
 const QI={scan:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',dex:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2.5"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',wish:'<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>'};
 const qbtn=(go,ic,t)=>`<button data-go="${go}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${QI[ic]}</svg>${t}</button>`;
@@ -359,7 +373,7 @@ function vStart(){
     </div>
     <div id="rst" class="small mute" style="margin-top:12px">${S.last?'Preise zuletzt aktualisiert: '+dlong(S.last):'Noch nicht aktualisiert'}</div>
     <div class="btns" style="margin-top:10px"><button class="btn p" id="doRef">Preise jetzt aktualisieren</button></div></section>
-  <section class="box"><h2 style="display:flex;justify-content:space-between;align-items:baseline">Deine wertvollsten Karten<button class="btn" data-go="coll" style="min-height:36px;padding:6px 12px;font-size:13px;font-family:Rubik,sans-serif">Alle</button></h2>${top.length?`<div class="cards">${top.map(e=>`<button class="ci" data-open="${esc(e.l)}|${esc(e.id)}">${imgTag(e.img,e.name)}${qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}<div class="pr">${unit(e)?eur(unit(e)):'–'}</div><div class="n">${esc(e.name)}</div></button>`).join('')}</div>`:emptyHint()}</section>
+  <section class="box"><h2 style="display:flex;justify-content:space-between;align-items:baseline">Deine wertvollsten Karten<button class="btn" data-go="coll" style="min-height:36px;padding:6px 12px;font-size:13px;font-family:Rubik,sans-serif">Alle</button></h2>${top.length?`<div class="cards">${top.map(e=>`<button class="ci" data-open="${esc(e.l)}|${esc(e.id)}">${eImg(e)}${qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}<div class="pr">${unit(e)?eur(unit(e)):'–'}</div><div class="n">${esc(showName(e))}</div></button>`).join('')}</div>`:emptyHint()}</section>
   <section class="box"><h2>Backup</h2><p class="small mute">Deine Sammlung liegt nur auf diesem Gerät. Exportiere ab und zu ein Backup (z. B. in iCloud Drive) – damit ziehst du auch auf ein neues Handy um.</p>
     <div class="btns"><button class="btn" id="exp">Backup exportieren</button><label class="btn" style="display:inline-flex;align-items:center">Backup importieren<input type="file" id="imp" accept="application/json,.json" hidden></label></div></section>
   ${inst?`<section class="box"><h2>Als App aufs iPhone</h2><p class="small">In Safari unten auf <b>Teilen</b> → <b>Zum Home-Bildschirm</b>. Danach startet Vitez Vault im Vollbild wie eine normale App.</p></section>`:''}`;
@@ -439,8 +453,8 @@ function drawSet(l,s,cards){
   g.innerHTML=list.length?list.map(({c,f,p,e})=>{
     const vars=f&&!f._err?Object.entries(f.variants||{}).filter(x=>x[1]).map(x=>x[0]):[];
     const own=e?ownOf(e):{};
-    return `<div class="sc ${e?'has':''}"><button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(c.image,c.name)}${e&&qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}${S.wish[l+':'+c.id]?'<span class="wsh">♥</span>':''}</button>
-      <div class="sr"><b>${esc(c.name)}</b><span class="pg">${p==null?(f?'–':'…'):eur(p)}</span></div>
+    return `<div class="sc ${e?'has':''}"><button class="ci" data-open="${esc(l)}|${esc(c.id)}">${imgTag(f?.image||c.image,c.name,'low',e?.alt)}${e&&qtyOf(e)>1?`<span class="own">${qtyOf(e)}×</span>`:''}${S.wish[l+':'+c.id]?'<span class="wsh">♥</span>':''}</button>
+      <div class="sr"><b>${esc(showName(f&&!f._err?{...f,l}:{...c,l}))}</b><span class="pg">${p==null?(f?'–':'…'):eur(p)}</span></div>
       <div class="sr2"><span class="mute">#${esc(c.localId)}</span>${f?.rarity?`<span class="rd" title="${esc(f.rarity)}">${'◆'.repeat(Math.min(3,Math.max(1,Math.ceil(RAR(f.rarity)/3))))}</span>`:''}</div>
       <div class="vsq">${vars.map(v=>`<button class="sq ${own[v]>0?'on':''}" style="--c:${VC[v]||'#888'}" data-tog="${esc(l)}|${esc(c.id)}|${esc(v)}" aria-label="${esc(VAR[v]||v)}: ${own[v]>0?'besitze ich':'besitze ich nicht'}" aria-pressed="${own[v]>0}">${own[v]>0?'✓':''}</button>`).join('')}</div></div>`}).join(''):'<p class="mute">Keine Karten für diese Auswahl.</p>';
 }
@@ -473,7 +487,7 @@ function fillDex(el){
   const own=new Map();Object.values(S.coll).forEach(e=>(e.dexs&&e.dexs.length?e.dexs:[e.dex]).forEach(d=>{if(d&&d<2000&&!own.has(d))own.set(d,e.name)}));
   const max=1025,have=[...own.keys()].filter(d=>d<=max).length;
   el.innerHTML=`<section class="box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Dein Pokédex</h2><b style="font-family:var(--hd);font-size:24px;color:var(--y)">${have} / ${max}</b></div><div class="bar"><i style="width:${have/max*100}%"></i></div><p class="small mute" style="margin-top:8px">Gold = du hast mindestens eine Karte dieses Pokémon. Antippen zeigt alle Karten dazu.</p></section>`+
-  GENS.map((g,i)=>{const n=g[1]-g[0]+1,h=[...own.keys()].filter(d=>d>=g[0]&&d<=g[1]).length;let s='';for(let d=g[0];d<=g[1];d++){const nm=own.get(d);s+=`<button class="dx ${nm?'on':''}" data-dex="${d}">#${d}${nm?`<b>${esc(nm)}</b>`:''}</button>`}return `<div class="gen"><span>Generation ${i+1}</span><span class="small mute">${h} / ${n}</span></div><div class="dex">${s}</div>`}).join('');
+  GENS.map((g,i)=>{const n=g[1]-g[0]+1,h=[...own.keys()].filter(d=>d>=g[0]&&d<=g[1]).length;let s='';for(let d=g[0];d<=g[1];d++){const nm=own.get(d);const sp=NAMES?(NAMES[S.lang==='de'?'de':'en'][d-1]||''):'';s+=`<button class="dx ${nm?'on':''}" data-dex="${d}">#${d}${sp||nm?`<b>${esc(sp||nm)}</b>`:''}</button>`}return `<div class="gen"><span>Generation ${i+1}</span><span class="small mute">${h} / ${n}</span></div><div class="dex">${s}</div>`}).join('');
 }
 
 /* ================= KARTEN-DETAIL ================= */
@@ -490,9 +504,9 @@ async function openCard(l,id){
   const hPts=(e?.h||w?.h||[]).map(x=>[dfmt(x[0]),x[1]]);
   const GC=LS.get('gc',{}),gc=GC[k]||{};
   inn.innerHTML=`<button class="x" data-close aria-label="Schließen">×</button>
-  <div class="det"><div class="pic">${c.image?`<img src="${esc(img(c.image,'high'))}" alt="${esc(c.name)}">`:`<div class="ph" style="aspect-ratio:245/337">${esc(c.name)}</div>`}</div>
+  <div class="det"><div class="pic">${c.image||(e||w)?.alt?imgTag(c.image,c.name,'high',(e||w)?.alt):`<div class="ph" style="aspect-ratio:245/337">${esc(c.name)}</div>`}</div>
   <div>
-    <h2>${esc(c.name)}</h2>
+    <h2>${esc(enName({...c,l,en:(e||w)?.en})||c.name)}</h2>${enName({...c,l,en:(e||w)?.en})?`<div class="mute" style="margin:-2px 0 6px">${esc(c.name)}</div>`:''}
     <div class="small mute">${esc(c.set?.name||'')} · #${esc(c.localId)}${sn.tot?'/'+esc(sn.tot):''} · ${esc(l.toUpperCase())}${c.rarity?' · '+esc(c.rarity):''}${c.illustrator?' · Illus. '+esc(c.illustrator):''}</div>
     <div style="margin-top:8px"><span class="tag" style="background:${TC[tk][0]};color:#fff">${esc((c.types||[])[0]||TC[tk][1])}</span>${c.hp?`<span class="tag r">${esc(c.hp)} KP</span>`:''}${e?`<span class="tag y">In Sammlung · ${qtyOf(e)}×</span>`:''}${w?'<span class="tag r">Wunschliste</span>':''}</div>
     ${p?`<div class="prices"><div class="main"><span>Cardmarket-Trend${p.jp?' · japanische Version':''}</span><b>${eur(p.trend??p['trend-holo'])}</b></div>
@@ -534,7 +548,8 @@ async function openCard(l,id){
     <p class="small mute" style="margin-top:10px">PSA-, Beckett- und „Last Sold“-Preise sind nicht frei abrufbar – die Links öffnen die echten Verkäufe direkt bei eBay, PriceCharting und PSA.</p>
   </section>`;
   drawCharts();
-  if(l!=='en')get('en','cards/'+enc(id)).then(en=>{const el=$('#lnk');if(el&&en?.name)el.innerHTML=links(en.name,en.localId,sn.tot,l)}).catch(()=>{});
+  if(l==='ja'&&enName({...c,l,en:(e||w)?.en})){const el=$('#lnk');if(el)el.innerHTML=links(enName({...c,l,en:(e||w)?.en}),c.localId,sn.tot,l)}
+  if(l!=='en'&&l!=='ja')get('en','cards/'+enc(id)).then(en=>{const el=$('#lnk');if(el&&en?.name)el.innerHTML=links(en.name,en.localId,sn.tot,l)}).catch(()=>{});
   inn.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const v=b.dataset.q;own[v]=Math.max(0,(own[v]||0)+ +b.dataset.d);$('#q_'+v).textContent=own[v]});
   $('#sv').onclick=()=>{const old=S.coll[k];const o=Object.fromEntries(Object.entries(own).filter(x=>x[1]>0));const qn=Object.values(o).reduce((s,n)=>s+n,0);
     if(!qn){if(old){delete S.coll[k];rec();save();toast('Entfernt');closeSheet();render()}else toast('Wähle mindestens eine Variante');return}
@@ -635,7 +650,7 @@ async function fillBinder(){
     }else slots=items.map(e=>({c:e,own:true,q:qtyOf(e),t:tkey(e)}));
   }
   const pages=[];for(let i=0;i<slots.length;i+=per)pages.push(slots.slice(i,i+per));
-  el.innerHTML=head+legend+`<div class="pages" id="pages">${pages.map((pg,pi)=>`<div class="page"><h3><span>Seite ${pi+1}</span><span>${pi%2?'rechts':'links'}</span></h3><div class="slots" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${Array.from({length:per},(_,i)=>{const s=pg[i];if(!s||!s.c)return '<div class="slot"></div>';const c=s.c;return `<button class="slot ${s.own?'':'miss'}" data-open="${esc(c.l)}|${esc(c.id)}" aria-label="${esc(c.name)}">${c.img?`<img loading="lazy" src="${esc(img(c.img))}" alt="">`:`<div class="ph" style="height:100%">${esc(c.name)}</div>`}${s.t&&b.sort==='rainbow'&&b.src!=='set'?`<span class="stripe" style="background:${TC[s.t][0]}"></span>`:''}${s.q>1?`<span class="q">${s.q}×</span>`:''}${b.src==='set'?`<span class="no">#${esc(c.no)}</span>`:''}</button>`}).join('')}</div></div>`).join('')}</div>
+  el.innerHTML=head+legend+`<div class="pages" id="pages">${pages.map((pg,pi)=>`<div class="page"><h3><span>Seite ${pi+1}</span><span>${pi%2?'rechts':'links'}</span></h3><div class="slots" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${Array.from({length:per},(_,i)=>{const s=pg[i];if(!s||!s.c)return '<div class="slot"></div>';const c=s.c;return `<button class="slot ${s.own?'':'miss'}" data-open="${esc(c.l)}|${esc(c.id)}" aria-label="${esc(c.name)}">${c.img||c.alt?imgTag(c.img,showName(c),'low',c.alt):`<div class="ph" style="height:100%">${esc(c.name)}</div>`}${s.t&&b.sort==='rainbow'&&b.src!=='set'?`<span class="stripe" style="background:${TC[s.t][0]}"></span>`:''}${s.q>1?`<span class="q">${s.q}×</span>`:''}${b.src==='set'?`<span class="no">#${esc(c.no)}</span>`:''}</button>`}).join('')}</div></div>`).join('')}</div>
   <div class="pnav"><button class="btn" id="pp" aria-label="Vorherige Seite">←</button><span class="small mute">${pages.length} Seiten · ${slots.filter(Boolean).length} Karten</span><button class="btn" id="pn" aria-label="Nächste Seite">→</button></div>`;
   const pe=$('#pages'),go=d=>{const w=(pe.firstElementChild?.offsetWidth||300)+16;pe.scrollBy({left:d*w,behavior:'smooth'})};$('#pp').onclick=()=>go(-1);$('#pn').onclick=()=>go(1);
 }
@@ -651,7 +666,7 @@ async function fillTrend(){
   sel.innerHTML=sets.slice(0,100).map(s=>`<option value="${esc(s.id)}" ${s.id===TR.set?'selected':''}>${esc(s.name)}</option>`).join('');
   const s=await get(l,'sets/'+enc(TR.set));const cards=s.cards||[];const full=[];let done=0;const want=TR.set;
   const bar=()=>{if($('#tbody')&&want===TR.set)el.innerHTML=`<p class="mute">Lade Preise für ${cards.length} Karten… ${done}/${cards.length}</p><div class="bar"><i style="width:${cards.length?done/cards.length*100:0}%"></i></div>`};bar();
-  await pool(cards,6,async c=>{try{const f=await card(l,c.id);const p=f.pricing?.cardmarket;const t=p?.trend??p?.['trend-holo'];if(t!=null)full.push({l,id:f.id,name:f.name,no:f.localId,img:f.image,t,a:p.avg30??p['avg30-holo']})}catch(_){}done++;if(done%8===0)bar()});
+  await pool(cards,6,async c=>{try{const f=await card(l,c.id);const p=f.pricing?.cardmarket;const t=p?.trend??p?.['trend-holo'];if(t!=null)full.push({l,id:f.id,name:showName({...f,l}),no:f.localId,img:f.image,t,a:p.avg30??p['avg30-holo']})}catch(_){}done++;if(done%8===0)bar()});
   if(want!==TR.set||!$('#tbody'))return;
   if(!full.length){el.innerHTML=`<p class="mute">Für dieses Set liegen keine Cardmarket-Preise vor${l==='ja'?' (die japanische Preisdatei ist noch leer oder deckt dieses Set nicht ab)':''}.</p>`;return}
   const mv=full.filter(x=>x.a>0&&x.t>=1).map(x=>({...x,d:(x.t-x.a)/x.a*100}));
